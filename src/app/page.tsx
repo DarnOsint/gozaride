@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LaunchRedirect } from "@/components/LaunchRedirect";
+import { Logo } from "@/components/Logo";
 
 export const metadata = {
   title: "Gozaride - Food delivery across South Sudan",
@@ -260,7 +261,7 @@ export default function HomePage() {
       <footer className="border-t border-gray-200 bg-white">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-4">
           <div className="md:col-span-2">
-            <p className="text-2xl font-bold text-orange-600">Gozaride</p>
+            <Logo />
             <p className="mt-3 max-w-sm leading-relaxed text-gray-600">
               Food delivery across South Sudan. Order from local restaurants and pay cash when it arrives.
             </p>

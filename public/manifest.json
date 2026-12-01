@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Gozaride",
   "short_name": "Gozaride",
-  "description": "Move Easy. Go Anywhere. - Your all-in-one mobility platform",
+  "description": "Food delivery across South Sudan. Order from local restaurants and pay cash on delivery.",
   "start_url": "/signin",
   "scope": "/",
   "display": "standalone",

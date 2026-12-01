@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { NotificationBell } from "@/components/NotificationBell";
+import { Logo } from "@/components/Logo";
 
 const DASHBOARD_BY_ROLE: Record<string, { href: string; label: string }> = {
   customer: { href: "/customer", label: "Order food" },
@@ -32,9 +33,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-gray-200 bg-white/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-        <Link href="/" className="text-2xl font-bold text-orange-600">
-          Gozaride
-        </Link>
+        <Logo />
 
         <div className="flex items-center gap-2">
           {ready && user ? (
