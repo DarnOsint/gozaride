@@ -255,6 +255,39 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Footer */}
+      <footer className="border-t border-gray-200 bg-white">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-4">
+          <div className="md:col-span-2">
+            <p className="text-2xl font-bold text-orange-600">Gozaride</p>
+            <p className="mt-3 max-w-sm leading-relaxed text-gray-600">
+              Food delivery across South Sudan. Order from local restaurants and pay cash when it arrives.
+            </p>
+          </div>
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-wider text-gray-900">Get started</p>
+            <ul className="mt-4 space-y-3 text-gray-600">
+              <li><Link href="/signup" className="hover:text-orange-600">Create an account</Link></li>
+              <li><Link href="/signin" className="hover:text-orange-600">Sign in</Link></li>
+              <li><Link href="/forgot-password" className="hover:text-orange-600">Forgot password</Link></li>
+            </ul>
+          </div>
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-wider text-gray-900">Join as</p>
+            <ul className="mt-4 space-y-3 text-gray-600">
+              <li><Link href="/signup" className="hover:text-orange-600">Customer</Link></li>
+              <li><Link href="/signup" className="hover:text-orange-600">Rider</Link></li>
+              <li><Link href="/signup" className="hover:text-orange-600">Restaurant</Link></li>
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-gray-100">
+          <p className="mx-auto max-w-6xl px-4 py-6 text-sm text-gray-500">
+            © {new Date().getFullYear()} Gozaride. All rights reserved.
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }
