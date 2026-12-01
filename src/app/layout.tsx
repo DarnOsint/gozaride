@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     template: "%s | Gozaride",
   },
   description:
-    "Gozaride connects you to taxi rides, boda boda and package delivery, food, car rental and transport across South Sudan.",
+    "Order food from local restaurants across South Sudan and pay cash on delivery. Live tracking, prices in USD and SSP.",
   manifest: "/manifest.json",
   applicationName: "Gozaride",
   appleWebApp: { capable: true, title: "Gozaride", statusBarStyle: "default" },
