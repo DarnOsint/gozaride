@@ -86,14 +86,14 @@ export async function notify(userId: string, input: NotifyInput): Promise<void> 
   }
 }
 
-/** Convenience lookup used by route handlers that only have a trip id. */
-export async function notifyTripCustomer(
-  tripId: string,
+/** Convenience lookup used by route handlers that only have an order id. */
+export async function notifyOrderCustomer(
+  orderId: string,
   input: NotifyInput,
 ): Promise<void> {
   const row = await queryOne<{ customer_id: string }>(
-    `SELECT customer_id FROM trips WHERE id = $1`,
-    [tripId],
+    `SELECT customer_id FROM orders WHERE id = $1`,
+    [orderId],
   );
   if (row) await notify(row.customer_id, input);
 }

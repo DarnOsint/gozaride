@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 
-export type Role = "customer" | "driver" | "shop" | "admin";
+export type Role = "customer" | "rider" | "restaurant" | "admin";
 
 export type User = {
   id: string;
@@ -34,8 +34,9 @@ type AuthContextValue = AuthState & {
     password: string;
     full_name: string;
     phone?: string;
-    role: Role;
+    role: Exclude<Role, "admin">;
     referral_code?: string;
+    restaurant_name?: string;
   }) => Promise<User>;
   signOut: () => void;
 };
@@ -116,8 +117,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password: string;
       full_name: string;
       phone?: string;
-      role: Role;
+      role: Exclude<Role, "admin">;
       referral_code?: string;
+      restaurant_name?: string;
     }) => {
       const data = await postJson<{ token: string; user: User }>(
         "/api/auth/signup",

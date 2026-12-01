@@ -1,22 +1,26 @@
 /**
- * Shared SELECT for shop orders, with the customer and shop names and the
- * line items as JSON. Callers append a WHERE clause and ORDER/LIMIT.
+ * Shared SELECT for food orders: customer, restaurant and rider names, the
+ * line items as JSON, and the rider's earnings for that order.
+ * Callers append a WHERE clause and ORDER/LIMIT.
  */
 export const ORDER_SELECT = `
   SELECT
     o.id,
-    o.shop_id,
+    o.restaurant_id,
     o.customer_id,
-    o.driver_id,
+    o.rider_id,
     o.status,
     o.subtotal_ssp::float8 AS subtotal_ssp,
     o.delivery_fee_ssp::float8 AS delivery_fee_ssp,
     o.total_ssp::float8 AS total_ssp,
     o.total_usd::float8 AS total_usd,
     o.exchange_rate_ssp_per_usd::float8 AS exchange_rate_ssp_per_usd,
+    o.commission_rate::float8 AS commission_rate,
+    o.tip_usd::float8 AS tip_usd,
     o.delivery_address,
     o.delivery_lat::float8 AS delivery_lat,
     o.delivery_lng::float8 AS delivery_lng,
+    o.pickup_address,
     o.pickup_lat::float8 AS pickup_lat,
     o.pickup_lng::float8 AS pickup_lng,
     o.notes,
@@ -28,21 +32,32 @@ export const ORDER_SELECT = `
     o.cancelled_at,
     o.cancel_reason,
     cu.full_name AS customer_name,
-    sp.shop_name,
+    ru.full_name AS rider_name,
+    COALESCE(sp.restaurant_name, '') AS restaurant_name,
+    ROUND(
+      (o.delivery_fee_ssp / NULLIF(o.exchange_rate_ssp_per_usd, 0))
+        * (1 - o.commission_rate) + o.tip_usd, 2
+    )::float8 AS rider_earnings_usd,
+    ROUND(
+      (o.delivery_fee_ssp / NULLIF(o.exchange_rate_ssp_per_usd, 0))
+        * (1 - o.commission_rate) * o.exchange_rate_ssp_per_usd
+        + o.tip_usd * o.exchange_rate_ssp_per_usd, 2
+    )::float8 AS rider_earnings_ssp,
     COALESCE((
       SELECT json_agg(json_build_object(
-               'product_id', i.product_id,
-               'product_name', p.name,
+               'menu_item_id', i.menu_item_id,
+               'name', p.name,
                'quantity', i.quantity,
                'unit_price_usd', i.unit_price_usd::float8,
                'line_total_usd', i.line_total_usd::float8,
                'line_total_ssp', i.line_total_ssp::float8
              ) ORDER BY p.name)
-        FROM shop_order_items i
-        JOIN products p ON p.id = i.product_id
+        FROM order_items i
+        JOIN menu_items p ON p.id = i.menu_item_id
        WHERE i.order_id = o.id
     ), '[]'::json) AS items
-  FROM shop_orders o
+  FROM orders o
   JOIN users cu ON cu.id = o.customer_id
-  LEFT JOIN shop_profiles sp ON sp.user_id = o.shop_id
+  LEFT JOIN users ru ON ru.id = o.rider_id
+  LEFT JOIN restaurant_profiles sp ON sp.user_id = o.restaurant_id
 `;

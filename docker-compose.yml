@@ -37,9 +37,6 @@ services:
     environment:
       DATABASE_URL: postgresql://gozaride:${POSTGRES_PASSWORD:-changeme}@db:5432/gozaride
       JWT_SECRET: ${JWT_SECRET}
-      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
-      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
-      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
     env_file:
       - .env.production
     depends_on:

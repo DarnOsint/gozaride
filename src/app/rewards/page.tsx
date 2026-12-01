@@ -14,9 +14,8 @@ type Loyalty = {
 };
 
 const REASON_LABEL: Record<string, string> = {
-  trip: "Trip completed",
-  trip_earnings: "Trip earnings",
   order: "Order delivered",
+  delivery: "Delivery completed",
   referral: "Referral reward",
   referral_welcome: "Welcome bonus",
   redeemed: "Redeemed for wallet credit",
@@ -181,7 +180,7 @@ function RewardsDashboard({ token }: { token: string }) {
 export default function RewardsPage() {
   const { token } = useAuth();
   return (
-    <RequireRole roles={["customer", "driver", "shop", "admin"]}>
+    <RequireRole roles={["customer", "rider", "restaurant", "admin"]}>
       {() => <RewardsDashboard token={token!} />}
     </RequireRole>
   );

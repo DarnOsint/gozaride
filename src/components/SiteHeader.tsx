@@ -6,20 +6,11 @@ import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { NotificationBell } from "@/components/NotificationBell";
 
-const PUBLIC_LINKS = [
-  { href: "/services/taxi", label: "Taxi" },
-  { href: "/services/boda-boda", label: "Boda Boda" },
-  { href: "/services/package", label: "Package" },
-  { href: "/services/food", label: "Food" },
-  { href: "/services/rental", label: "Car rental" },
-  { href: "/services/bus", label: "Transport" },
-];
-
 const DASHBOARD_BY_ROLE: Record<string, { href: string; label: string }> = {
-  customer: { href: "/customer", label: "My rides" },
-  driver: { href: "/driver", label: "Driver" },
-  shop: { href: "/shop", label: "Shop" },
-  admin: { href: "/nen", label: "Admin" },
+  customer: { href: "/customer", label: "Order food" },
+  rider: { href: "/rider", label: "Rider" },
+  restaurant: { href: "/restaurant", label: "Restaurant" },
+  admin: { href: "/admin", label: "Admin" },
 };
 
 const AUTH_ROUTES = new Set([
@@ -45,18 +36,6 @@ export function SiteHeader() {
           Gozaride
         </Link>
 
-        <nav className="hidden items-center gap-6 md:flex" aria-label="Services">
-          {PUBLIC_LINKS.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className="text-sm font-medium text-gray-600 hover:text-orange-600"
-            >
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-
         <div className="flex items-center gap-2">
           {ready && user ? (
             <>
@@ -66,6 +45,12 @@ export function SiteHeader() {
                 className="hidden rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:text-orange-600 sm:inline-block"
               >
                 Rewards
+              </Link>
+              <Link
+                href="/profile"
+                className="hidden rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:text-orange-600 sm:inline-block"
+              >
+                Profile
               </Link>
               {dashboard && (
                 <Link
@@ -100,29 +85,41 @@ export function SiteHeader() {
               </>
             )
           )}
-          <button
-            className="rounded-lg p-2 text-gray-700 hover:bg-gray-100 md:hidden"
-            aria-label="Toggle menu"
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-          >
-            <svg className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
+          {ready && user && (
+            <button
+              className="rounded-lg p-2 text-gray-700 hover:bg-gray-100 sm:hidden"
+              aria-label="Toggle menu"
+              aria-expanded={open}
+              onClick={() => setOpen((v) => !v)}
+            >
+              <svg className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          )}
         </div>
       </div>
 
-      {open && (
-        <nav className="border-t border-gray-200 bg-white px-4 py-3 md:hidden" aria-label="Services mobile">
+      {open && user && (
+        <nav className="border-t border-gray-200 bg-white px-4 py-3 sm:hidden" aria-label="Mobile menu">
           <ul className="grid grid-cols-2 gap-3">
-            {PUBLIC_LINKS.map((l) => (
-              <li key={l.href}>
-                <Link href={l.href} className="text-sm text-gray-700" onClick={() => setOpen(false)}>
-                  {l.label}
+            {dashboard && (
+              <li>
+                <Link href={dashboard.href} className="text-sm text-gray-700" onClick={() => setOpen(false)}>
+                  {dashboard.label}
                 </Link>
               </li>
-            ))}
+            )}
+            <li>
+              <Link href="/rewards" className="text-sm text-gray-700" onClick={() => setOpen(false)}>
+                Rewards
+              </Link>
+            </li>
+            <li>
+              <Link href="/profile" className="text-sm text-gray-700" onClick={() => setOpen(false)}>
+                Profile
+              </Link>
+            </li>
           </ul>
         </nav>
       )}

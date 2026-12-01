@@ -7,8 +7,8 @@ import { HttpError } from "./http";
 export const POINTS_PER_USD = 100;
 /** Points earned per $1 spent by a customer. */
 export const CUSTOMER_POINTS_PER_USD = 10;
-/** Points earned per $1 net earnings by a driver. */
-export const DRIVER_POINTS_PER_USD = 5;
+/** Points earned per $1 net earnings by a rider. */
+export const RIDER_POINTS_PER_USD = 5;
 /** Cash reward paid to a referrer when their invite signs up. */
 export const REFERRAL_REWARD_USD = 1;
 /** Bonus points for both parties on a successful referral. */
@@ -52,9 +52,9 @@ export function pointsForFare(usd: number): number {
   return Math.floor(usd * CUSTOMER_POINTS_PER_USD);
 }
 
-/** Points a driver earns for net earnings of the given USD value. */
+/** Points a rider earns for net earnings of the given USD value. */
 export function pointsForEarnings(usd: number): number {
-  return Math.floor(usd * DRIVER_POINTS_PER_USD);
+  return Math.floor(usd * RIDER_POINTS_PER_USD);
 }
 
 export type LoyaltySummary = {

@@ -13,7 +13,7 @@ const schema = z.object({
 
 /**
  * Admin: settle a payout (mark the transfer done) or reject it (return the
- * held funds to the driver's wallet).
+ * held funds to the rider's wallet).
  */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const session = await requireSession(req, ["admin"]);
@@ -26,7 +26,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (isResponse(body)) return body;
 
   try {
-    const driverId = await withTx(async (db) => {
+    const riderId = await withTx(async (db) => {
       const payout = (
         await db.query<{ user_id: string; amount_usd: number; status: string }>(
           `SELECT user_id, amount_usd::float8 AS amount_usd, status
@@ -47,7 +47,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
           `UPDATE transactions SET status = 'failed', description = $2 WHERE id = $1`,
           [id, body.note ? `Payout rejected: ${body.note}` : "Payout rejected by admin"],
         );
-        // Return the held funds to the driver.
+        // Return the held funds to the rider.
         await db.query(`UPDATE wallets SET usd_balance = usd_balance + $1 WHERE user_id = $2`, [
           payout.amount_usd,
           payout.user_id,
@@ -56,7 +56,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       return payout.user_id;
     });
 
-    await notify(driverId, {
+    await notify(riderId, {
       title: body.action === "settle" ? "Payout settled" : "Payout rejected",
       body:
         body.action === "settle"

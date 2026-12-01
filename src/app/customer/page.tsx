@@ -1,63 +1,80 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
-import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { RequireRole } from "@/components/RequireRole";
 import { useAuth } from "@/context/AuthContext";
 import { api, ApiError, money, ssp } from "@/lib/client";
-import { SERVICES } from "@/lib/services";
 import { MapView, type MapMarker } from "@/components/MapView";
-import { SafetyControls } from "@/components/SafetyControls";
+import { ORDER_STATUS_LABEL } from "@/lib/orderTransitions";
 
 // Juba, South Sudan — default map centre.
 const JUBA = { lat: 4.8594, lng: 31.5713 };
 
-type Trip = {
+type Restaurant = {
   id: string;
-  service_type: string;
-  status: "pending" | "accepted" | "in_progress" | "completed" | "cancelled";
-  origin_name: string | null;
-  dest_name: string | null;
-  distance_km: number;
-  eta_minutes: number;
-  fare_usd: number;
-  fare_ssp: number;
+  restaurant_name: string;
+  address: string | null;
+  is_open: boolean;
+  rating_avg: number;
+  rating_count: number;
+  menu_count: number;
+};
+
+type MenuItem = {
+  id: string;
+  name: string;
+  description: string | null;
+  price_usd: number;
+  price_ssp: number;
+  category: string;
+  stock_quantity: number;
+};
+
+type RestaurantDetail = {
+  restaurant: Restaurant & { latitude: number | null; longitude: number | null };
+  menu_items: MenuItem[];
+};
+
+type OrderItem = { name: string; quantity: number; line_total_usd: number };
+
+type Order = {
+  id: string;
+  restaurant_id: string;
+  restaurant_name: string;
+  status: string;
+  total_usd: number;
+  total_ssp: number;
+  delivery_fee_ssp: number;
   tip_usd: number;
-  rated_by_me: boolean;
-  requested_at: string;
+  delivery_address: string;
+  rider_name: string | null;
+  items: OrderItem[];
+  created_at: string;
 };
 
 type Track = {
   status: string;
-  driver_id: string | null;
+  rider_id: string | null;
+  rider_name: string | null;
   origin: { lat: number; lng: number; name: string | null };
   destination: { lat: number; lng: number; name: string | null };
-  driver_location: { latitude: number; longitude: number; recorded_at: string } | null;
+  rider_location: { latitude: number; longitude: number; recorded_at: string } | null;
 };
 
-type Estimate = {
-  distance_km: number;
-  eta_minutes: number;
-  fare_usd: number;
-  fare_ssp: number;
-  ssp_per_usd: number;
-};
+const ACTIVE = ["pending", "confirmed", "preparing", "ready_for_pickup", "out_for_delivery"];
+const CANCELLABLE = ["pending", "confirmed"];
 
-const SERVICE_KEYS = Object.keys(SERVICES);
-const ACTIVE = ["pending", "accepted", "in_progress"];
+const field =
+  "mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 focus:border-orange-500 focus:outline-none";
 
-/**
- * Polls the trip tracking endpoint and shows the pickup, destination and the
- * driver's live position on a map while the trip is active.
- */
-function LiveTrip({ tripId, token }: { tripId: string; token: string }) {
+function LiveOrder({ orderId, token }: { orderId: string; token: string }) {
   const [track, setTrack] = useState<Track | null>(null);
 
   useEffect(() => {
     let alive = true;
     async function poll() {
       try {
-        const data = await api<Track>(`/api/trips/${tripId}/track`, { token });
+        const data = await api<Track>(`/api/orders/${orderId}/track`, { token });
         if (alive) setTrack(data);
       } catch {
         // keep the last known position on transient errors
@@ -69,42 +86,47 @@ function LiveTrip({ tripId, token }: { tripId: string; token: string }) {
       alive = false;
       clearInterval(id);
     };
-  }, [tripId, token]);
+  }, [orderId, token]);
 
   if (!track) return <p className="mt-2 text-sm text-gray-500">Loading live map…</p>;
 
   const markers: MapMarker[] = [
-    { lat: track.origin.lat, lng: track.origin.lng, kind: "pickup", label: track.origin.name || "Pickup" },
-    { lat: track.destination.lat, lng: track.destination.lng, kind: "destination", label: track.destination.name || "Destination" },
+    { lat: track.origin.lat, lng: track.origin.lng, kind: "restaurant", label: track.origin.name || "Restaurant" },
+    { lat: track.destination.lat, lng: track.destination.lng, kind: "destination", label: "You" },
   ];
-  if (track.driver_location) {
+  if (track.rider_location) {
     markers.push({
-      lat: track.driver_location.latitude,
-      lng: track.driver_location.longitude,
-      kind: "driver",
-      label: "Driver",
+      lat: track.rider_location.latitude,
+      lng: track.rider_location.longitude,
+      kind: "rider",
+      label: track.rider_name ?? "Rider",
     });
   }
-  const center = track.driver_location
-    ? { lat: track.driver_location.latitude, lng: track.driver_location.longitude }
-    : { lat: track.origin.lat, lng: track.origin.lng };
+  const center = track.rider_location
+    ? { lat: track.rider_location.latitude, lng: track.rider_location.longitude }
+    : { lat: track.destination.lat, lng: track.destination.lng };
 
   return (
     <div className="mt-3">
-      <MapView center={center} zoom={14} markers={markers} follow={!!track.driver_location} className="h-56 w-full rounded-xl ring-1 ring-gray-200" />
+      <MapView
+        center={center}
+        zoom={14}
+        markers={markers}
+        follow={!!track.rider_location}
+        className="h-56 w-full rounded-xl ring-1 ring-gray-200"
+      />
       <p className="mt-1 text-xs text-gray-500">
-        {track.driver_location
-          ? `Driver last seen ${new Date(track.driver_location.recorded_at).toLocaleTimeString()}`
-          : "Waiting for the driver to start sharing location…"}
+        {track.rider_location
+          ? `Rider last seen ${new Date(track.rider_location.recorded_at).toLocaleTimeString()}`
+          : "Waiting for a rider to share their location…"}
       </p>
-      <SafetyControls tripId={tripId} token={token} />
     </div>
   );
 }
 
-/** Rate a completed trip and optionally tip the driver from the USD wallet. */
-function RateTrip({ tripId, token, onDone }: { tripId: string; token: string; onDone: () => void }) {
-  const [stars, setStars] = useState(5);
+function RateOrder({ orderId, hasRider, token, onDone }: { orderId: string; hasRider: boolean; token: string; onDone: () => void }) {
+  const [riderStars, setRiderStars] = useState(5);
+  const [restaurantStars, setRestaurantStars] = useState(5);
   const [tip, setTip] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -114,37 +136,39 @@ function RateTrip({ tripId, token, onDone }: { tripId: string; token: string; on
     setBusy(true);
     setError(null);
     try {
-      await api(`/api/trips/${tripId}/rate`, {
+      await api(`/api/orders/${orderId}/rate`, {
         token,
-        method: "POST",
-        body: { stars, tip_usd: tip ? Number(tip) : 0 },
+        body: {
+          rider_stars: hasRider ? riderStars : undefined,
+          restaurant_stars: restaurantStars,
+          tip_usd: tip ? Number(tip) : 0,
+        },
       });
       onDone();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not submit rating");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not submit rating");
     } finally {
       setBusy(false);
     }
   }
 
+  const stars = (value: number, set: (n: number) => void, label: string) => (
+    <label className="text-sm text-gray-600">
+      {label}
+      <select value={value} onChange={(e) => set(Number(e.target.value))} className="ml-2 rounded-lg border border-gray-300 px-2 py-1">
+        {[5, 4, 3, 2, 1].map((n) => (
+          <option key={n} value={n}>{n} ★</option>
+        ))}
+      </select>
+    </label>
+  );
+
   return (
     <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-3 border-t border-gray-100 pt-3">
+      {hasRider && stars(riderStars, setRiderStars, "Rider")}
+      {stars(restaurantStars, setRestaurantStars, "Food")}
       <label className="text-sm text-gray-600">
-        Rating
-        <select
-          value={stars}
-          onChange={(e) => setStars(Number(e.target.value))}
-          className="ml-2 rounded-lg border border-gray-300 px-2 py-1"
-        >
-          {[5, 4, 3, 2, 1].map((n) => (
-            <option key={n} value={n}>
-              {n} ★
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="text-sm text-gray-600">
-        Tip (USD)
+        Tip for rider (USD)
         <input
           type="number"
           min="0"
@@ -160,7 +184,7 @@ function RateTrip({ tripId, token, onDone }: { tripId: string; token: string; on
         disabled={busy}
         className="rounded-lg bg-gray-900 px-3 py-1.5 text-sm text-white hover:bg-gray-800 disabled:opacity-50"
       >
-        {busy ? "Sending..." : "Rate & tip"}
+        {busy ? "Sending..." : "Submit"}
       </button>
       {error && <p className="w-full text-sm text-red-600">{error}</p>}
     </form>
@@ -168,69 +192,117 @@ function RateTrip({ tripId, token, onDone }: { tripId: string; token: string; on
 }
 
 function CustomerDashboard({ token }: { token: string }) {
-  const params = useSearchParams();
-  const initialService = params.get("service") ?? "taxi";
-
-  const [service, setService] = useState(
-    SERVICE_KEYS.includes(initialService) ? initialService : "taxi",
-  );
-  const [originName, setOriginName] = useState("");
-  const [destName, setDestName] = useState("");
-  const [origin, setOrigin] = useState<{ lat: number; lng: number } | null>(null);
-  const [dest, setDest] = useState<{ lat: number; lng: number } | null>(null);
-  const [trips, setTrips] = useState<Trip[]>([]);
-  const [message, setMessage] = useState<string | null>(null);
+  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [selected, setSelected] = useState<RestaurantDetail | null>(null);
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [address, setAddress] = useState("");
+  const [drop, setDrop] = useState<{ lat: number; lng: number } | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
-  const [picking, setPicking] = useState<"origin" | "dest" | null>(null);
-  const [estimate, setEstimate] = useState<Estimate | null>(null);
-  const [estimating, setEstimating] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [rated, setRated] = useState<Set<string>>(new Set());
+  const [rate, setRate] = useState<number | null>(null);
 
-  const load = useCallback(async () => {
-    const data = await api<{ trips: Trip[] }>("/api/trips?limit=20", { token });
-    setTrips(data.trips);
+  const loadRestaurants = useCallback(async () => {
+    const data = await api<{ restaurants: Restaurant[] }>("/api/restaurants", { token });
+    setRestaurants(data.restaurants);
+  }, [token]);
+
+  const loadOrders = useCallback(async () => {
+    const data = await api<{ orders: Order[] }>("/api/orders?limit=30", { token });
+    setOrders(data.orders);
   }, [token]);
 
   useEffect(() => {
-    load().catch((e) => setMessage(e instanceof Error ? e.message : "Could not load trips"));
-  }, [load]);
+    loadRestaurants().catch((e) => setMessage(e instanceof Error ? e.message : "Could not load restaurants"));
+    loadOrders().catch(() => {});
+    api<{ ssp_per_usd: number }>("/api/rates", {})
+      .then((r) => setRate(r.ssp_per_usd))
+      .catch(() => setRate(null));
+  }, [loadRestaurants, loadOrders]);
 
-  function locate(setter: (p: { lat: number; lng: number }) => void) {
+  useEffect(() => {
+    if (!orders.some((o) => ACTIVE.includes(o.status))) return;
+    const id = setInterval(() => loadOrders().catch(() => {}), 10000);
+    return () => clearInterval(id);
+  }, [orders, loadOrders]);
+
+  async function openRestaurant(id: string) {
+    setMessage(null);
+    try {
+      const data = await api<RestaurantDetail>(`/api/restaurants/${id}`, { token });
+      setSelected(data);
+      setCart({});
+    } catch (e) {
+      setMessage(e instanceof ApiError ? e.message : "Could not load the menu");
+    }
+  }
+
+  function setQty(item: MenuItem, qty: number) {
+    setCart((c) => {
+      const next = { ...c };
+      const clamped = Math.min(Math.max(qty, 0), item.stock_quantity, 100);
+      if (clamped === 0) delete next[item.id];
+      else next[item.id] = clamped;
+      return next;
+    });
+  }
+
+  const cartLines = useMemo(() => {
+    if (!selected) return [];
+    return selected.menu_items
+      .filter((m) => cart[m.id])
+      .map((m) => ({ item: m, qty: cart[m.id], total_usd: Math.round(m.price_usd * cart[m.id] * 100) / 100 }));
+  }, [cart, selected]);
+
+  const subtotalUsd = cartLines.reduce((s, l) => s + l.total_usd, 0);
+  const cartCount = cartLines.reduce((s, l) => s + l.qty, 0);
+  const hasActive = orders.some((o) => ACTIVE.includes(o.status));
+
+  function locate() {
     if (!navigator.geolocation) {
-      setMessage("Your browser cannot share location. Enter coordinates instead.");
+      setMessage("Your browser cannot share location. Pick the drop-off on the map instead.");
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (pos) => setter({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => setMessage("Location permission was denied."),
+      (pos) => setDrop({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => setMessage("Location permission was denied. Pick the drop-off on the map instead."),
       { enableHighAccuracy: true, timeout: 10_000 },
     );
   }
 
-  async function requestTrip(e: FormEvent) {
+  async function placeOrder(e: FormEvent) {
     e.preventDefault();
-    if (!origin || !dest) {
-      setMessage("Set both pickup and destination first.");
+    if (!selected || cartLines.length === 0) return;
+    if (!drop) {
+      setMessage("Set your delivery location on the map first.");
       return;
     }
     setBusy(true);
     setMessage(null);
     try {
-      await api("/api/trips", {
+      await api("/api/orders", {
         token,
         body: {
-          service_type: service,
-          origin: { ...origin, name: originName || undefined },
-          destination: { ...dest, name: destName || undefined },
+          restaurant_id: selected.restaurant.id,
+          items: cartLines.map((l) => ({ menu_item_id: l.item.id, quantity: l.qty })),
+          delivery_address: address.trim(),
+          delivery_lat: drop.lat,
+          delivery_lng: drop.lng,
+          notes: notes.trim() || undefined,
         },
       });
-      setMessage("Request sent. Nearby drivers can now see it.");
-      setOriginName("");
-      setDestName("");
-      setOrigin(null);
-      setDest(null);
-      await load();
+      setMessage("Order placed. Pay the rider in cash when your food arrives.");
+      setCart({});
+      setSelected(null);
+      setAddress("");
+      setNotes("");
+      setDrop(null);
+      await loadOrders();
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : "Could not request the trip");
+      setMessage(err instanceof ApiError ? err.message : "Could not place the order");
     } finally {
       setBusy(false);
     }
@@ -239,184 +311,179 @@ function CustomerDashboard({ token }: { token: string }) {
   async function cancel(id: string) {
     setMessage(null);
     try {
-      await api(`/api/trips/${id}/cancel`, { token, body: {} });
-      await load();
+      await api(`/api/orders/${id}/status`, { token, body: { status: "cancelled", reason: "Cancelled by customer" } });
+      await loadOrders();
     } catch (err) {
       setMessage(err instanceof ApiError ? err.message : "Could not cancel");
     }
   }
 
-  const hasActive = trips.some((t) => ACTIVE.includes(t.status));
-  const field = "mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 focus:border-orange-500 focus:outline-none";
-
-  const markers: MapMarker[] = [];
-  if (origin) markers.push({ ...origin, kind: "pickup", label: originName || "Pickup" });
-  if (dest) markers.push({ ...dest, kind: "destination", label: destName || "Destination" });
-  const mapCenter = origin ?? dest ?? JUBA;
-
-  useEffect(() => {
-    let alive = true;
-    async function fetchEstimate() {
-      if (!origin || !dest) {
-        if (alive) setEstimate(null);
-        return;
-      }
-      setEstimating(true);
-      try {
-        const res = await api<Estimate>("/api/trips/estimate", {
-          token,
-          body: { service_type: service, origin, destination: dest },
-        });
-        if (alive) setEstimate(res);
-      } catch {
-        if (alive) setEstimate(null);
-      } finally {
-        if (alive) setEstimating(false);
-      }
-    }
-    const id = setTimeout(fetchEstimate, 400);
-    return () => {
-      alive = false;
-      clearTimeout(id);
-    };
-  }, [origin, dest, service, token]);
-
-  function pickAt(p: { lat: number; lng: number }) {
-    if (picking === "origin") {
-      setOrigin(p);
-      setPicking(null);
-    } else if (picking === "dest") {
-      setDest(p);
-      setPicking(null);
-    }
-  }
+  const markers: MapMarker[] = drop ? [{ ...drop, kind: "destination", label: "Delivery" }] : [];
+  const mapCenter = drop ?? JUBA;
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-8 px-4 py-10 md:grid-cols-2">
-      <section>
-        <h1 className="text-2xl font-bold">Request a ride or delivery</h1>
-        <form onSubmit={requestTrip} className="mt-6 space-y-4 rounded-2xl bg-white p-6 ring-1 ring-gray-200">
-          <label className="block">
-            <span className="text-sm font-medium">Service</span>
-            <select className={field} value={service} onChange={(e) => setService(e.target.value)}>
-              {SERVICE_KEYS.map((k) => (
-                <option key={k} value={k}>{SERVICES[k].title}</option>
+    <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 lg:grid-cols-3">
+      <section className="lg:col-span-2">
+        {selected ? (
+          <>
+            <button onClick={() => setSelected(null)} className="text-sm text-orange-600 hover:underline">
+              ← All restaurants
+            </button>
+            <h1 className="mt-2 text-2xl font-bold">{selected.restaurant.restaurant_name}</h1>
+            <p className="text-sm text-gray-600">
+              {selected.restaurant.address ?? ""}
+              {selected.restaurant.rating_count > 0 && ` · ${selected.restaurant.rating_avg.toFixed(1)} ★ (${selected.restaurant.rating_count})`}
+            </p>
+            {!selected.restaurant.is_open && (
+              <p className="mt-3 rounded-lg bg-yellow-50 px-4 py-2 text-sm text-yellow-800">This restaurant is closed right now.</p>
+            )}
+
+            <ul className="mt-6 space-y-3">
+              {selected.menu_items.length === 0 && <li className="text-gray-500">No menu items available.</li>}
+              {selected.menu_items.map((m) => (
+                <li key={m.id} className="flex items-center justify-between gap-4 rounded-2xl bg-white p-4 ring-1 ring-gray-200">
+                  <div>
+                    <p className="font-medium">{m.name}</p>
+                    {m.description && <p className="text-sm text-gray-600">{m.description}</p>}
+                    <p className="mt-1 text-sm">
+                      <span className="font-semibold">{money(m.price_usd)}</span>
+                      <span className="text-gray-500"> · {ssp(m.price_ssp)}</span>
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setQty(m, (cart[m.id] ?? 0) - 1)}
+                      disabled={!cart[m.id]}
+                      className="h-8 w-8 rounded-full border border-gray-300 disabled:opacity-40"
+                      aria-label={`Remove one ${m.name}`}
+                    >
+                      −
+                    </button>
+                    <span className="w-6 text-center">{cart[m.id] ?? 0}</span>
+                    <button
+                      type="button"
+                      onClick={() => setQty(m, (cart[m.id] ?? 0) + 1)}
+                      disabled={!selected.restaurant.is_open || (cart[m.id] ?? 0) >= m.stock_quantity}
+                      className="h-8 w-8 rounded-full bg-orange-600 text-white disabled:opacity-40"
+                      aria-label={`Add one ${m.name}`}
+                    >
+                      +
+                    </button>
+                  </div>
+                </li>
               ))}
-            </select>
-          </label>
+            </ul>
 
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Pickup</legend>
-            <input className={field} placeholder="Pickup name (optional)" value={originName} onChange={(e) => setOriginName(e.target.value)} />
-            <div className="flex flex-wrap gap-3 text-sm">
-              <button type="button" onClick={() => locate(setOrigin)} className="text-orange-600 hover:underline">
-                {origin ? `Pickup set (${origin.lat.toFixed(4)}, ${origin.lng.toFixed(4)})` : "Use my current location"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPicking(picking === "origin" ? null : "origin")}
-                className={picking === "origin" ? "font-medium text-orange-700" : "text-orange-600 hover:underline"}
-              >
-                {picking === "origin" ? "Tap the map…" : "Place pickup on map"}
-              </button>
-            </div>
-          </fieldset>
-
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Destination</legend>
-            <input className={field} placeholder="Destination name (optional)" value={destName} onChange={(e) => setDestName(e.target.value)} />
-            <div className="flex flex-wrap gap-3 text-sm">
-              <button type="button" onClick={() => locate(setDest)} className="text-orange-600 hover:underline">
-                {dest ? `Destination set (${dest.lat.toFixed(4)}, ${dest.lng.toFixed(4)})` : "Use my current location"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPicking(picking === "dest" ? null : "dest")}
-                className={picking === "dest" ? "font-medium text-orange-700" : "text-orange-600 hover:underline"}
-              >
-                {picking === "dest" ? "Tap the map…" : "Place destination on map"}
-              </button>
-            </div>
-          </fieldset>
-
-          <div>
-            <MapView
-              center={mapCenter}
-              zoom={13}
-              markers={markers}
-              onPick={picking ? pickAt : undefined}
-              className="h-64 w-full rounded-xl ring-1 ring-gray-200"
-            />
-            {picking && (
-              <p className="mt-2 text-xs text-orange-700">
-                Tap the map to set the {picking === "origin" ? "pickup" : "destination"} point.
-              </p>
-            )}
-          </div>
-
-                    <div className="rounded-xl bg-gray-50 p-3 text-sm">
-            {estimating && <p className="text-gray-500">Estimating fare...</p>}
-            {!estimating && estimate && (
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="font-medium">
-                    ~{estimate.distance_km.toFixed(1)} km · {estimate.eta_minutes} min
-                  </p>
-                  <p className="text-gray-600">
-                    Estimated: <span className="font-semibold">{money(estimate.fare_usd)}</span> · {ssp(estimate.fare_ssp)}
-                  </p>
+            {cartLines.length > 0 && (
+              <form onSubmit={placeOrder} className="mt-8 space-y-4 rounded-2xl bg-white p-6 ring-1 ring-gray-200">
+                <h2 className="text-lg font-bold">Checkout</h2>
+                <p className="text-sm text-gray-600">
+                  {cartCount} item(s) · subtotal {money(subtotalUsd)}. Delivery fee is added at checkout. Pay the rider in cash.
+                </p>
+                <label className="block">
+                  <span className="text-sm font-medium">Delivery address</span>
+                  <input className={field} required minLength={5} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Street, area, landmark" />
+                </label>
+                <label className="block">
+                  <span className="text-sm font-medium">Notes (optional)</span>
+                  <input className={field} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />
+                </label>
+                <div className="flex flex-wrap gap-3 text-sm">
+                  <button type="button" onClick={locate} className="text-orange-600 hover:underline">
+                    {drop ? "Location set — use my current location again" : "Use my current location"}
+                  </button>
+                  <button type="button" onClick={() => setPicking(!picking)} className={picking ? "font-medium text-orange-700" : "text-orange-600 hover:underline"}>
+                    {picking ? "Tap the map…" : "Pick on map"}
+                  </button>
                 </div>
-              </div>
+                <MapView
+                  center={mapCenter}
+                  zoom={13}
+                  markers={markers}
+                  onPick={picking ? (p) => { setDrop(p); setPicking(false); } : undefined}
+                  className="h-56 w-full rounded-xl ring-1 ring-gray-200"
+                />
+                <button
+                  type="submit"
+                  disabled={busy || !selected.restaurant.is_open || !rate}
+                  className="w-full rounded-xl bg-orange-600 py-3 font-medium text-white hover:bg-orange-700 disabled:opacity-50"
+                >
+                  {!rate ? "Ordering unavailable right now" : busy ? "Placing order..." : "Place cash-on-delivery order"}
+                </button>
+              </form>
             )}
-            {!estimating && !estimate && origin && dest && (
-              <p className="text-gray-500">Set service and pickup/destination to see estimate.</p>
-            )}
-          </div>
+          </>
+        ) : (
+          <>
+            <h1 className="text-2xl font-bold">Restaurants near you</h1>
+            <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+              {restaurants.length === 0 && <li className="text-gray-500">No restaurants yet.</li>}
+              {restaurants.map((r) => (
+                <li key={r.id}>
+                  <button
+                    onClick={() => openRestaurant(r.id)}
+                    className="w-full rounded-2xl bg-white p-5 text-left ring-1 ring-gray-200 transition hover:ring-orange-300"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold">{r.restaurant_name}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-xs ${r.is_open ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-500"}`}>
+                        {r.is_open ? "Open" : "Closed"}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm text-gray-600">{r.address ?? "Address not set"}</p>
+                    <p className="mt-2 text-xs text-gray-500">
+                      {r.menu_count} items{r.rating_count > 0 ? ` · ${r.rating_avg.toFixed(1)} ★` : ""}
+                    </p>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
 
-          {message && <p role="status" className="rounded-lg bg-orange-50 px-3 py-2 text-sm text-gray-800">{message}</p>}
-
-          <button
-            type="submit"
-            disabled={busy || hasActive}
-            className="w-full rounded-xl bg-orange-600 py-3 font-medium text-white hover:bg-orange-700 disabled:opacity-50"
-          >
-            {hasActive ? "You have an active trip" : busy ? "Requesting..." : "Request"}
-          </button>
-        </form>
+        {message && <p role="status" className="mt-6 rounded-lg bg-orange-50 px-3 py-2 text-sm text-gray-800">{message}</p>}
       </section>
 
       <section>
-        <h2 className="text-2xl font-bold">My trips</h2>
+        <h2 className="text-2xl font-bold">My orders</h2>
+        {rate === null && <p className="mt-2 text-xs text-yellow-700">Ordering is paused until the exchange rate is set.</p>}
         <ul className="mt-6 space-y-3">
-          {trips.length === 0 && <li className="text-gray-500">No trips yet.</li>}
-          {trips.map((t) => (
-            <li key={t.id} className="rounded-2xl bg-white p-4 ring-1 ring-gray-200">
-              <div className="flex items-center justify-between">
-                <span className="font-medium">{SERVICES[t.service_type]?.title ?? t.service_type}</span>
-                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs capitalize">{t.status.replace("_", " ")}</span>
+          {orders.length === 0 && <li className="text-gray-500">No orders yet.</li>}
+          {orders.map((o) => (
+            <li key={o.id} className="rounded-2xl bg-white p-4 ring-1 ring-gray-200">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium">{o.restaurant_name}</span>
+                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs">{ORDER_STATUS_LABEL[o.status] ?? o.status}</span>
               </div>
               <p className="mt-1 text-sm text-gray-600">
-                {t.origin_name ?? "Pickup"} → {t.dest_name ?? "Destination"} · {t.distance_km.toFixed(1)} km · ~{t.eta_minutes} min
+                {o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
               </p>
               <p className="mt-1 text-sm">
-                <span className="font-semibold">{money(t.fare_usd)}</span>
-                <span className="text-gray-500"> · {ssp(t.fare_ssp)}</span>
+                <span className="font-semibold">{money(o.total_usd)}</span>
+                <span className="text-gray-500"> · {ssp(o.total_ssp)} · cash on delivery</span>
               </p>
-              {t.status === "pending" && (
-                <button onClick={() => cancel(t.id)} className="mt-3 text-sm text-red-600 hover:underline">
-                  Cancel request
+              {CANCELLABLE.includes(o.status) && (
+                <button onClick={() => cancel(o.id)} className="mt-3 text-sm text-red-600 hover:underline">
+                  Cancel order
                 </button>
               )}
-              {ACTIVE.includes(t.status) && t.status !== "pending" && <LiveTrip tripId={t.id} token={token} />}
-              {t.status === "completed" && t.tip_usd > 0 && (
-                <p className="mt-1 text-sm text-green-700">Tip sent: {money(t.tip_usd)}</p>
-              )}
-              {t.status === "completed" && !t.rated_by_me && (
-                <RateTrip tripId={t.id} token={token} onDone={load} />
+              {(o.status === "out_for_delivery" || o.status === "ready_for_pickup") && <LiveOrder orderId={o.id} token={token} />}
+              {o.status === "delivered" && !rated.has(o.id) && (
+                <RateOrder
+                  orderId={o.id}
+                  hasRider={!!o.rider_name}
+                  token={token}
+                  onDone={() => {
+                    setRated((s) => new Set(s).add(o.id));
+                    setMessage("Thanks for your feedback!");
+                  }}
+                />
               )}
             </li>
           ))}
         </ul>
+        {hasActive && <p className="mt-4 text-xs text-gray-500">Updates refresh automatically.</p>}
       </section>
     </div>
   );
@@ -426,11 +493,7 @@ export default function CustomerPage() {
   const { token } = useAuth();
   return (
     <RequireRole roles={["customer"]}>
-      {() => (
-        <Suspense fallback={<p className="p-8">Loading...</p>}>
-          <CustomerDashboard token={token!} />
-        </Suspense>
-      )}
+      {() => <CustomerDashboard token={token!} />}
     </RequireRole>
   );
 }

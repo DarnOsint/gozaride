@@ -2,12 +2,12 @@ import type { Role } from "@/context/AuthContext";
 
 export function dashboardFor(role: Role | undefined): string {
   switch (role) {
-    case "driver":
-      return "/driver";
-    case "shop":
-      return "/shop";
+    case "rider":
+      return "/rider";
+    case "restaurant":
+      return "/restaurant";
     case "admin":
-      return "/nen";
+      return "/admin";
     default:
       return "/customer";
   }

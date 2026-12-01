@@ -1,7 +1,7 @@
 import { requireSession } from "@/lib/auth";
 import { parseBody, ok, serverError, isResponse } from "@/lib/http";
 import { getAllSettings, getNumberSetting, setNumberSetting } from "@/lib/settings";
-import { COMMISSION_RATE } from "@/lib/pricing";
+import { DEFAULT_COMMISSION_RATE } from "@/lib/orderTransitions";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export async function GET(req: Request) {
     const settings = await getAllSettings();
     return ok({
       settings,
-      commission_rate: await getNumberSetting("commission_rate", COMMISSION_RATE),
+      commission_rate: await getNumberSetting("commission_rate", DEFAULT_COMMISSION_RATE),
     });
   } catch (err) {
     return serverError("admin settings", err);

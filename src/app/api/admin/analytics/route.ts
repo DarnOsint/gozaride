@@ -4,31 +4,25 @@ import { ok, serverError, isResponse } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
-/** Admin: platform analytics — users, trips, orders, revenue and payouts. */
+/** Admin: platform analytics — users, orders, commission and payouts. */
 export async function GET(req: Request) {
   const session = await requireSession(req, ["admin"]);
   if (isResponse(session)) return session;
 
   try {
-    const [users, trips, orders, tripMoney, orderMoney, payouts, safety] = await Promise.all([
+    const [users, orders, orderMoney, payouts, pendingOrders] = await Promise.all([
       query<{ role: string; count: string }>(
         `SELECT role, COUNT(*)::text AS count FROM users GROUP BY role`,
       ),
       query<{ status: string; count: string }>(
-        `SELECT status, COUNT(*)::text AS count FROM trips GROUP BY status`,
+        `SELECT status, COUNT(*)::text AS count FROM orders GROUP BY status`,
       ),
-      query<{ status: string; count: string }>(
-        `SELECT status, COUNT(*)::text AS count FROM shop_orders GROUP BY status`,
-      ),
-      queryOne<{ completed: string; gross_fare_usd: number; commission_usd: number }>(
-        `SELECT COUNT(*)::text AS completed,
-                COALESCE(SUM(fare_usd), 0)::float8 AS gross_fare_usd,
-                COALESCE(SUM(fare_usd * commission_rate), 0)::float8 AS commission_usd
-           FROM trips WHERE status = 'completed'`,
-      ),
-      queryOne<{ delivered: string; gmv_usd: number }>(
-        `SELECT COUNT(*)::text AS delivered, COALESCE(SUM(total_usd), 0)::float8 AS gmv_usd
-           FROM shop_orders WHERE status = 'delivered'`,
+      queryOne<{ delivered: string; gmv_usd: number; delivery_fees_usd: number; commission_usd: number }>(
+        `SELECT COUNT(*)::text AS delivered,
+                COALESCE(SUM(total_usd), 0)::float8 AS gmv_usd,
+                COALESCE(SUM(delivery_fee_ssp / NULLIF(exchange_rate_ssp_per_usd, 0)), 0)::float8 AS delivery_fees_usd,
+                COALESCE(SUM(delivery_fee_ssp / NULLIF(exchange_rate_ssp_per_usd, 0) * commission_rate), 0)::float8 AS commission_usd
+           FROM orders WHERE status = 'delivered'`,
       ),
       queryOne<{ pending: string; pending_usd: number; settled: string; settled_usd: number }>(
         `SELECT
@@ -39,7 +33,7 @@ export async function GET(req: Request) {
          FROM transactions WHERE type = 'payout'`,
       ),
       queryOne<{ open: string }>(
-        `SELECT COUNT(*)::text AS open FROM safety_incidents WHERE status = 'open'`,
+        `SELECT COUNT(*)::text AS open FROM orders WHERE status IN ('pending', 'confirmed', 'preparing', 'ready_for_pickup', 'out_for_delivery')`,
       ),
     ]);
 
@@ -51,18 +45,14 @@ export async function GET(req: Request) {
         by_role: toMap(users, "role"),
         total: users.reduce((sum, r) => sum + Number(r.count), 0),
       },
-      trips: {
-        by_status: toMap(trips, "status"),
-        total: trips.reduce((sum, r) => sum + Number(r.count), 0),
-        completed: Number(tripMoney?.completed ?? 0),
-        gross_fare_usd: tripMoney?.gross_fare_usd ?? 0,
-        commission_usd: Math.round((tripMoney?.commission_usd ?? 0) * 100) / 100,
-      },
       orders: {
         by_status: toMap(orders, "status"),
         total: orders.reduce((sum, r) => sum + Number(r.count), 0),
         delivered: Number(orderMoney?.delivered ?? 0),
         gmv_usd: orderMoney?.gmv_usd ?? 0,
+        delivery_fees_usd: Math.round((orderMoney?.delivery_fees_usd ?? 0) * 100) / 100,
+        commission_usd: Math.round((orderMoney?.commission_usd ?? 0) * 100) / 100,
+        active: Number(pendingOrders?.open ?? 0),
       },
       payouts: {
         pending: Number(payouts?.pending ?? 0),
@@ -70,7 +60,6 @@ export async function GET(req: Request) {
         settled: Number(payouts?.settled ?? 0),
         settled_usd: payouts?.settled_usd ?? 0,
       },
-      safety_open: Number(safety?.open ?? 0),
     });
   } catch (err) {
     return serverError("admin analytics", err);

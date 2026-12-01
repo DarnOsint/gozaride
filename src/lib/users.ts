@@ -6,7 +6,7 @@ export type AccountRow = {
   email: string | null;
   phone: string | null;
   full_name: string;
-  role: "customer" | "driver" | "shop" | "admin";
+  role: "customer" | "rider" | "restaurant" | "admin";
   default_currency: "usd" | "ssp";
   password_hash: string;
   is_active: boolean;

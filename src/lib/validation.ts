@@ -1,8 +1,5 @@
 import { z } from "zod";
 
-export const SERVICE_TYPES = ["taxi", "boda_boda", "package", "food", "rental", "bus"] as const;
-export type ServiceType = (typeof SERVICE_TYPES)[number];
-
 const lat = z.number().min(-90).max(90);
 const lng = z.number().min(-180).max(180);
 
@@ -23,8 +20,8 @@ export const signUpSchema = z
     full_name: z.string().trim().min(2).max(100),
     phone: optionalPhone,
     // Admins cannot self-register. An existing admin must create them.
-    role: z.enum(["customer", "driver", "shop"]),
-    shop_name: z.string().trim().min(2).max(120).optional(),
+    role: z.enum(["customer", "rider", "restaurant"]),
+    restaurant_name: z.string().trim().min(2).max(120).optional(),
     referral_code: z.string().trim().toUpperCase().max(16).optional(),
   })
   .refine((value) => Boolean(value.email || value.phone), {
@@ -32,38 +29,45 @@ export const signUpSchema = z
     path: ["email"],
   });
 
-export const shopProfileSchema = z.object({
-  shop_name: z.string().trim().min(2).max(120),
+export const restaurantProfileSchema = z.object({
+  restaurant_name: z.string().trim().min(2).max(120),
   address: z.string().trim().max(300).optional(),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
   is_open: z.boolean().default(true),
 });
 
-export const productSchema = z.object({
+export const menuItemSchema = z.object({
   name: z.string().trim().min(1).max(200),
   description: z.string().trim().max(2000).optional(),
   price_usd: z.number().nonnegative().max(1_000_000),
-  category: z.enum(["food", "grocery", "electronics", "clothing", "other"]),
+  category: z.enum(["main", "side", "drink", "dessert", "other"]),
   image_url: z.string().url().max(500).optional(),
   stock_quantity: z.number().int().nonnegative().max(1_000_000).default(0),
   is_active: z.boolean().default(true),
 });
 
-export const shopOrderSchema = z.object({
-  shop_id: z.string().uuid(),
+export const orderSchema = z.object({
+  restaurant_id: z.string().uuid(),
   items: z
-    .array(z.object({ product_id: z.string().uuid(), quantity: z.number().int().positive().max(100) }))
+    .array(z.object({ menu_item_id: z.string().uuid(), quantity: z.number().int().positive().max(100) }))
     .min(1)
     .max(50),
   delivery_address: z.string().trim().min(5).max(300),
-  delivery_lat: z.number().min(-90).max(90),
-  delivery_lng: z.number().min(-180).max(180),
+  delivery_lat: lat,
+  delivery_lng: lng,
   notes: z.string().trim().max(500).optional(),
 });
 
 export const orderStatusSchema = z.object({
-  status: z.enum(["confirmed", "preparing", "ready_for_pickup", "out_for_delivery", "delivered", "cancelled"]),
+  status: z.enum([
+    "confirmed",
+    "preparing",
+    "ready_for_pickup",
+    "out_for_delivery",
+    "delivered",
+    "cancelled",
+  ]),
   reason: z.string().trim().max(300).optional(),
 });
 
@@ -82,12 +86,6 @@ export const resetPasswordSchema = z.object({
   password: z.string().min(8).max(200),
 });
 
-export const tripRequestSchema = z.object({
-  service_type: z.enum(SERVICE_TYPES),
-  origin: z.object({ lat, lng, name: z.string().trim().max(200).optional() }),
-  destination: z.object({ lat, lng, name: z.string().trim().max(200).optional() }),
-});
-
 export const locationSchema = z.object({
   latitude: lat,
   longitude: lng,
@@ -103,11 +101,16 @@ export const cancelSchema = z.object({
   reason: z.string().trim().max(300).optional(),
 });
 
-export const ratingSchema = z.object({
-  stars: z.number().int().min(1).max(5),
-  comment: z.string().trim().max(500).optional(),
-  tip_usd: z.number().nonnegative().max(1000).optional().default(0),
-});
+export const ratingSchema = z
+  .object({
+    rider_stars: z.number().int().min(1).max(5).optional(),
+    restaurant_stars: z.number().int().min(1).max(5).optional(),
+    comment: z.string().trim().max(500).optional(),
+    tip_usd: z.number().nonnegative().max(1000).optional().default(0),
+  })
+  .refine((v) => v.rider_stars || v.restaurant_stars || v.tip_usd, {
+    message: "Choose a rating or a tip",
+  });
 
 export const rateSchema = z.object({
   ssp_per_usd: z.number().positive().max(1_000_000),
@@ -120,15 +123,4 @@ export const pushSubscribeSchema = z.object({
     p256dh: z.string().min(1).max(500),
     auth: z.string().min(1).max(500),
   }),
-});
-
-export const sosSchema = z.object({
-  kind: z.enum(["sos", "unsafe", "accident", "other"]).default("sos"),
-  latitude: z.number().min(-90).max(90).optional(),
-  longitude: z.number().min(-180).max(180).optional(),
-  note: z.string().trim().max(500).optional(),
-});
-
-export const incidentUpdateSchema = z.object({
-  status: z.enum(["acknowledged", "resolved"]),
 });

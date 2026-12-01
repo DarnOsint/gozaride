@@ -2,7 +2,7 @@ import jwt from "jsonwebtoken";
 import { queryOne } from "./db";
 import { fail } from "./http";
 
-export type Role = "customer" | "driver" | "shop" | "admin";
+export type Role = "customer" | "rider" | "restaurant" | "admin";
 
 export type Session = {
   id: string;
@@ -64,7 +64,7 @@ export async function sessionFrom(req: Request): Promise<Session | null> {
 
 /**
  * Require an authenticated user with one of the given roles.
- * Usage: const s = await requireSession(req, ["driver"]); if (s instanceof Response) return s;
+ * Usage: const s = await requireSession(req, ["rider"]); if (s instanceof Response) return s;
  */
 export async function requireSession(
   req: Request,

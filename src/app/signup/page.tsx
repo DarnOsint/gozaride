@@ -7,9 +7,9 @@ import { useAuth, type Role } from "@/context/AuthContext";
 import { dashboardFor } from "@/lib/roles";
 
 const ROLE_OPTIONS: { value: Exclude<Role, "admin">; label: string; help: string }[] = [
-  { value: "customer", label: "Rider", help: "Book rides and deliveries" },
-  { value: "driver", label: "Driver / rider", help: "Take trips and deliveries" },
-  { value: "shop", label: "Business", help: "Receive and fulfil orders" },
+  { value: "customer", label: "Customer", help: "Order food from restaurants" },
+  { value: "rider", label: "Rider", help: "Deliver orders and earn" },
+  { value: "restaurant", label: "Restaurant", help: "Receive and fulfil orders" },
 ];
 
 export default function SignUpPage() {
@@ -17,6 +17,7 @@ export default function SignUpPage() {
   const router = useRouter();
   const [role, setRole] = useState<Exclude<Role, "admin">>("customer");
   const [fullName, setFullName] = useState("");
+  const [restaurantName, setRestaurantName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -55,6 +56,7 @@ export default function SignUpPage() {
         password,
         role,
         referral_code: referral.trim() || undefined,
+        restaurant_name: role === "restaurant" ? restaurantName.trim() || undefined : undefined,
       });
       router.push(dashboardFor(user.role));
     } catch (err) {
@@ -104,6 +106,12 @@ export default function SignUpPage() {
             <span className="text-sm font-medium text-gray-700">Full name</span>
             <input className={field} required minLength={2} maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" />
           </label>
+          {role === "restaurant" && (
+            <label className="block">
+              <span className="text-sm font-medium text-gray-700">Restaurant name</span>
+              <input className={field} required minLength={2} maxLength={120} value={restaurantName} onChange={(e) => setRestaurantName(e.target.value)} />
+            </label>
+          )}
           <p className="text-sm text-gray-600">
             Use your email address, your phone number, or both — you can sign in with either.
           </p>

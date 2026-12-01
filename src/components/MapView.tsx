@@ -7,7 +7,7 @@ export type MapMarker = {
   lat: number;
   lng: number;
   label?: string;
-  kind?: "pickup" | "destination" | "driver" | "user" | "shop";
+  kind?: "pickup" | "destination" | "rider" | "user" | "restaurant";
 };
 
 type Props = {
@@ -24,9 +24,9 @@ type Props = {
 const COLORS: Record<NonNullable<MapMarker["kind"]>, string> = {
   pickup: "#ea580c",
   destination: "#111827",
-  driver: "#2563eb",
+  rider: "#2563eb",
   user: "#16a34a",
-  shop: "#7c3aed",
+  restaurant: "#7c3aed",
 };
 
 // Custom pin built from HTML so we never depend on Leaflet's bundled image

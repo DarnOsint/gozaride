@@ -6,7 +6,7 @@ export async function GET() {
   try {
     const rate = await currentRate();
     if (!rate) {
-      return fail(503, "The exchange rate has not been set yet. Trips are unavailable until an admin sets it.");
+      return fail(503, "The exchange rate has not been set yet. Orders are unavailable until an admin sets it.");
     }
     return ok({ base: "USD", quote: "SSP", ...rate });
   } catch (err) {

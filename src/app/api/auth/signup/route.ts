@@ -59,13 +59,13 @@ export async function POST(req: Request) {
       );
       const u = inserted.rows[0];
       await db.query("INSERT INTO wallets (user_id) VALUES ($1)", [u.id]);
-      if (u.role === "driver") {
-        await db.query("INSERT INTO driver_profiles (user_id) VALUES ($1)", [u.id]);
+      if (u.role === "rider") {
+        await db.query("INSERT INTO rider_profiles (user_id) VALUES ($1)", [u.id]);
       }
-      if (u.role === "shop") {
+      if (u.role === "restaurant") {
         await db.query(
-          "INSERT INTO shop_profiles (user_id, shop_name) VALUES ($1, $2)",
-          [u.id, body.shop_name ?? body.full_name],
+          "INSERT INTO restaurant_profiles (user_id, restaurant_name) VALUES ($1, $2)",
+          [u.id, body.restaurant_name ?? body.full_name],
         );
       }
 
@@ -110,7 +110,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const token = signToken(user.id, user.role as "customer" | "driver" | "shop");
+    const token = signToken(user.id, user.role as "customer" | "rider" | "restaurant");
     // Fire-and-forget welcome notification (never blocks signup on failure).
     await notify(user.id, {
       title: "Welcome to Gozaride",

@@ -4,7 +4,7 @@ import { ok, serverError, isResponse } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
-/** Admin: list driver payout requests awaiting settlement (or all). */
+/** Admin: list rider payout requests awaiting settlement (or all). */
 export async function GET(req: Request) {
   const session = await requireSession(req, ["admin"]);
   if (isResponse(session)) return session;
@@ -18,7 +18,7 @@ export async function GET(req: Request) {
     const payouts = await query(
       `SELECT t.id, t.user_id, t.amount_usd::float8 AS amount_usd, t.status,
               t.description, t.created_at,
-              u.full_name AS driver_name, u.email AS driver_email
+              u.full_name AS rider_name, u.email AS rider_email
          FROM transactions t
          JOIN users u ON u.id = t.user_id
         WHERE t.type = 'payout' AND t.status = $1
