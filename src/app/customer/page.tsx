@@ -65,7 +65,7 @@ const ACTIVE = ["pending", "confirmed", "preparing", "ready_for_pickup", "out_fo
 const CANCELLABLE = ["pending", "confirmed"];
 
 const field =
-  "mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 focus:border-orange-500 focus:outline-none";
+  "mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30";
 
 function LiveOrder({ orderId, token }: { orderId: string; token: string }) {
   const [track, setTrack] = useState<Track | null>(null);
@@ -153,14 +153,31 @@ function RateOrder({ orderId, hasRider, token, onDone }: { orderId: string; hasR
   }
 
   const stars = (value: number, set: (n: number) => void, label: string) => (
-    <label className="text-sm text-gray-600">
-      {label}
-      <select value={value} onChange={(e) => set(Number(e.target.value))} className="ml-2 rounded-lg border border-gray-300 px-2 py-1">
-        {[5, 4, 3, 2, 1].map((n) => (
-          <option key={n} value={n}>{n} ★</option>
-        ))}
-      </select>
-    </label>
+    <fieldset className="flex items-center gap-1">
+      <legend className="sr-only">{label} rating</legend>
+      <span aria-hidden className="mr-1 text-sm text-gray-600">{label}</span>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <label key={n} className="cursor-pointer">
+          <input
+            type="radio"
+            name={label}
+            value={n}
+            checked={value === n}
+            onChange={() => set(n)}
+            className="peer sr-only"
+          />
+          <span
+            aria-hidden
+            className={`text-xl leading-none transition peer-focus-visible:ring-2 peer-focus-visible:ring-orange-500 ${
+              n <= value ? "text-orange-500" : "text-gray-300 hover:text-orange-300"
+            }`}
+          >
+            ★
+          </span>
+        </label>
+      ))}
+      <span className="ml-1 text-xs text-gray-500">{value}/5</span>
+    </fieldset>
   );
 
   return (
@@ -176,7 +193,7 @@ function RateOrder({ orderId, hasRider, token, onDone }: { orderId: string; hasR
           value={tip}
           onChange={(e) => setTip(e.target.value)}
           placeholder="0.00"
-          className="ml-2 w-24 rounded-lg border border-gray-300 px-2 py-1"
+          className="ml-2 w-24 rounded-lg border border-gray-300 px-2 py-1 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30"
         />
       </label>
       <button

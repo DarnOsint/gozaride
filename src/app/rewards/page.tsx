@@ -13,6 +13,8 @@ type Loyalty = {
   events: Array<{ id: string; points: number; reason: string; ref: string | null; created_at: string }>;
 };
 
+const REFERRAL_BONUS = 50;
+
 const REASON_LABEL: Record<string, string> = {
   order: "Order delivered",
   delivery: "Delivery completed",
@@ -112,7 +114,7 @@ function RewardsDashboard({ token }: { token: string }) {
             value={points}
             onChange={(e) => setPoints(e.target.value)}
             placeholder="Points (min 100)"
-            className="w-44 rounded-xl border border-gray-300 px-4 py-3 focus:border-orange-500 focus:outline-none"
+            className="w-44 rounded-xl border border-gray-300 px-4 py-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30"
           />
           <button
             onClick={redeem}
@@ -130,7 +132,7 @@ function RewardsDashboard({ token }: { token: string }) {
       <div className="mt-6 rounded-2xl bg-white p-6 ring-1 ring-gray-200">
         <h2 className="text-lg font-bold">Refer a friend</h2>
         <p className="mt-1 text-sm text-gray-600">
-          Share your code. When they sign up you both get {50} bonus points and you earn a cash reward.
+          Share your code. When they sign up you both get {REFERRAL_BONUS} bonus points and you earn a cash reward.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <code className="rounded-lg bg-gray-100 px-4 py-2 font-mono text-lg tracking-widest">

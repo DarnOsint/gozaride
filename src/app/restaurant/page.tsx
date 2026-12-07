@@ -65,7 +65,7 @@ const CATEGORIES = ["main", "side", "drink", "dessert", "other"];
 const RESTAURANT_STEPS = new Set(["confirmed", "preparing", "ready_for_pickup", "cancelled"]);
 
 const btn = "rounded-xl px-4 py-2 text-sm font-medium";
-const input = "mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 focus:border-orange-500 focus:outline-none";
+const input = "mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30";
 
 function RestaurantDashboard({ token }: { token: string }) {
   const [tab, setTab] = useState<"orders" | "menu" | "profile">("orders");
@@ -75,6 +75,7 @@ function RestaurantDashboard({ token }: { token: string }) {
   const [stats, setStats] = useState({ today: 0, revenue_usd: 0, revenue_ssp: 0 });
   const [rate, setRate] = useState<number | null>(null);
   const [editing, setEditing] = useState<MenuItem | null>(null);
+  const [confirmingHide, setConfirmingHide] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<ItemForm>(EMPTY_FORM);
   const [notice, setNotice] = useState<string | null>(null);
@@ -162,9 +163,10 @@ function RestaurantDashboard({ token }: { token: string }) {
   }
 
   async function hideItem(m: MenuItem) {
-    if (!confirm(`Hide "${m.name}" from customers?`)) return;
+    setConfirmingHide(null);
     try {
       await api(`/api/restaurant/menu/${m.id}`, { token, method: "DELETE" });
+      setNotice(`"${m.name}" is now hidden from customers`);
       await loadAll();
     } catch (err) {
       report(err);
@@ -345,9 +347,17 @@ function RestaurantDashboard({ token }: { token: string }) {
                     {money(m.price_usd)} · {ssp(m.price_ssp)} · {m.stock_quantity} in stock {m.is_active ? "" : "· hidden"}
                   </p>
                 </div>
-                <div className="flex gap-3">
+                <div className="flex items-center gap-3">
                   <button onClick={() => openEdit(m)} className="text-sm text-orange-600 hover:underline">Edit</button>
-                  {m.is_active && <button onClick={() => hideItem(m)} className="text-sm text-red-600 hover:underline">Hide</button>}
+                  {m.is_active &&
+                    (confirmingHide === m.id ? (
+                      <span className="flex items-center gap-2 text-sm">
+                        <button onClick={() => hideItem(m)} className="font-medium text-red-600 hover:underline">Confirm hide</button>
+                        <button onClick={() => setConfirmingHide(null)} className="text-gray-500 hover:underline">Cancel</button>
+                      </span>
+                    ) : (
+                      <button onClick={() => setConfirmingHide(m.id)} className="text-sm text-red-600 hover:underline">Hide</button>
+                    ))}
                 </div>
               </li>
             ))}

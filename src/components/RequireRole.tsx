@@ -20,7 +20,13 @@ export function RequireRole({
     if (ready && !user) router.replace("/signin");
   }, [ready, user, router]);
 
-  if (!ready) return <p className="p-8 text-gray-500">Loading...</p>;
+  if (!ready) {
+    return (
+      <div className="grid min-h-[60vh] place-items-center" role="status" aria-label="Loading">
+        <span className="h-10 w-10 animate-spin rounded-full border-4 border-orange-200 border-t-orange-600" />
+      </div>
+    );
+  }
   if (!user) return <p className="p-8 text-gray-500">Redirecting to sign in...</p>;
   if (!roles.includes(user.role)) {
     return (

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { NotificationBell } from "@/components/NotificationBell";
 import { Logo } from "@/components/Logo";
@@ -26,6 +26,11 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const dashboard = user ? DASHBOARD_BY_ROLE[user.role] : null;
+
+  // Close the mobile menu whenever the route changes.
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
 
   // Auth screens are a focused entry point for the installed PWA.
   if (AUTH_ROUTES.has(pathname)) return null;
@@ -101,23 +106,31 @@ export function SiteHeader() {
 
       {open && user && (
         <nav className="border-t border-gray-200 bg-white px-4 py-3 sm:hidden" aria-label="Mobile menu">
-          <ul className="grid grid-cols-2 gap-3">
+          <ul className="space-y-1">
             {dashboard && (
               <li>
-                <Link href={dashboard.href} className="text-sm text-gray-700" onClick={() => setOpen(false)}>
+                <Link href={dashboard.href} className="block rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
                   {dashboard.label}
                 </Link>
               </li>
             )}
             <li>
-              <Link href="/rewards" className="text-sm text-gray-700" onClick={() => setOpen(false)}>
+              <Link href="/rewards" className="block rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
                 Rewards
               </Link>
             </li>
             <li>
-              <Link href="/profile" className="text-sm text-gray-700" onClick={() => setOpen(false)}>
+              <Link href="/profile" className="block rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
                 Profile
               </Link>
+            </li>
+            <li>
+              <button
+                onClick={signOut}
+                className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50"
+              >
+                Sign out
+              </button>
             </li>
           </ul>
         </nav>

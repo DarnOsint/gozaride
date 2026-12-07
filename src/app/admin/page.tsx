@@ -62,6 +62,7 @@ function AdminPanel({ token }: { token: string }) {
   const [newCommission, setNewCommission] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState<{ id: string; note: string } | null>(null);
 
   const load = useCallback(async () => {
     const results = await Promise.allSettled([
@@ -130,12 +131,11 @@ function AdminPanel({ token }: { token: string }) {
     run(`user-${id}`, () => api(`/api/admin/users/${id}/toggle`, { token, body: { is_active: active } }), "User updated");
   }
 
-  function settle(id: string, action: "settle" | "reject") {
-    const note = action === "reject" ? prompt("Reason for rejecting (optional):") ?? undefined : undefined;
-    if (action === "reject" && note === null) return;
+  function settle(id: string, action: "settle" | "reject", note?: string) {
+    setRejecting(null);
     run(
       `payout-${id}`,
-      () => api(`/api/admin/payouts/${id}`, { token, body: { action, note: note || undefined } }),
+      () => api(`/api/admin/payouts/${id}`, { token, body: { action, note: note?.trim() || undefined } }),
       action === "settle" ? "Payout marked as settled" : "Payout rejected and funds returned",
     );
   }
@@ -173,7 +173,7 @@ function AdminPanel({ token }: { token: string }) {
               max="1000000"
               value={newRate}
               onChange={(e) => setNewRate(e.target.value)}
-              className="max-w-xs flex-1 rounded-xl border border-gray-300 px-4 py-3 focus:border-orange-500 focus:outline-none"
+              className="max-w-xs flex-1 rounded-xl border border-gray-300 px-4 py-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30"
               placeholder="e.g. 1500"
             />
             <button onClick={setNewRateValue} disabled={busy === "rate"} className="rounded-xl bg-orange-600 px-6 py-3 font-medium text-white hover:bg-orange-700 disabled:opacity-50">
@@ -195,7 +195,7 @@ function AdminPanel({ token }: { token: string }) {
               max="90"
               value={newCommission}
               onChange={(e) => setNewCommission(e.target.value)}
-              className="max-w-xs flex-1 rounded-xl border border-gray-300 px-4 py-3 focus:border-orange-500 focus:outline-none"
+              className="max-w-xs flex-1 rounded-xl border border-gray-300 px-4 py-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30"
               placeholder="e.g. 20"
             />
             <button onClick={setCommission} disabled={busy === "commission"} className="rounded-xl bg-orange-600 px-6 py-3 font-medium text-white hover:bg-orange-700 disabled:opacity-50">
@@ -218,14 +218,32 @@ function AdminPanel({ token }: { token: string }) {
                 <p className="font-medium">{p.rider_name} <span className="text-sm text-gray-500">{p.rider_email}</span></p>
                 <p className="text-sm text-gray-600">{money(p.amount_usd)} · {new Date(p.created_at).toLocaleString()}</p>
               </div>
-              <div className="flex gap-3">
-                <button onClick={() => settle(p.id, "settle")} disabled={busy === `payout-${p.id}`} className="rounded-xl bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50">
-                  Mark settled
-                </button>
-                <button onClick={() => settle(p.id, "reject")} disabled={busy === `payout-${p.id}`} className="rounded-xl bg-red-50 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-50">
-                  Reject
-                </button>
-              </div>
+              {rejecting?.id === p.id ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    autoFocus
+                    value={rejecting.note}
+                    onChange={(e) => setRejecting({ id: p.id, note: e.target.value })}
+                    placeholder="Reason (optional)"
+                    className="w-48 rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30"
+                  />
+                  <button onClick={() => settle(p.id, "reject", rejecting.note)} disabled={busy === `payout-${p.id}`} className="rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50">
+                    Confirm reject
+                  </button>
+                  <button onClick={() => setRejecting(null)} className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <div className="flex gap-3">
+                  <button onClick={() => settle(p.id, "settle")} disabled={busy === `payout-${p.id}`} className="rounded-xl bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50">
+                    Mark settled
+                  </button>
+                  <button onClick={() => setRejecting({ id: p.id, note: "" })} disabled={busy === `payout-${p.id}`} className="rounded-xl bg-red-50 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-50">
+                    Reject
+                  </button>
+                </div>
+              )}
             </li>
           ))}
         </ul>

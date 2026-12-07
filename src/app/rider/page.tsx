@@ -327,7 +327,7 @@ function RiderDashboard({ token }: { token: string }) {
             value={payoutUsd}
             onChange={(e) => setPayoutUsd(e.target.value)}
             placeholder="Amount (USD)"
-            className="w-48 rounded-xl border border-gray-300 px-4 py-3 focus:border-orange-500 focus:outline-none"
+            className="w-48 rounded-xl border border-gray-300 px-4 py-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30"
           />
           <button
             onClick={requestPayout}

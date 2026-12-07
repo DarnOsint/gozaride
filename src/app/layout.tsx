@@ -9,7 +9,7 @@ const inter = Inter({ subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: {
-    default: "Gozaride - Move Easy. Go Anywhere.",
+    default: "Gozaride - Food delivery across South Sudan",
     template: "%s | Gozaride",
   },
   description:
@@ -17,6 +17,19 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   applicationName: "Gozaride",
   appleWebApp: { capable: true, title: "Gozaride", statusBarStyle: "default" },
+  openGraph: {
+    title: "Gozaride - Food delivery across South Sudan",
+    description:
+      "Order from local restaurants and pay cash on delivery. Live rider tracking, prices in USD and SSP.",
+    siteName: "Gozaride",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "Gozaride - Food delivery across South Sudan",
+    description:
+      "Order from local restaurants and pay cash on delivery. Live rider tracking, prices in USD and SSP.",
+  },
 };
 
 export const viewport: Viewport = {
