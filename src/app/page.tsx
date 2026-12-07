@@ -34,11 +34,11 @@ const STEPS = [
 ];
 
 const STATUS = [
-  { label: "Order confirmed", done: true },
-  { label: "Being prepared", done: true },
-  { label: "Rider on the way", done: false, active: true },
-  { label: "Delivered", done: false },
-];
+  { label: "Order confirmed", state: "done" },
+  { label: "Being prepared", state: "done" },
+  { label: "Rider on the way", state: "active" },
+  { label: "Delivered", state: "todo" },
+] as const;
 
 const ROLES = [
   {
@@ -66,6 +66,87 @@ const ROLES = [
     tone: "from-rose-500 to-orange-600",
   },
 ];
+
+function HeroOrderCard() {
+  return (
+    <div className="relative mx-auto w-full max-w-md">
+      <div className="absolute -inset-6 rounded-[2.5rem] bg-gradient-to-br from-orange-200/70 via-amber-100/50 to-transparent blur-2xl" aria-hidden />
+
+      <div className="relative rounded-[2rem] bg-white p-5 shadow-2xl shadow-orange-900/10 ring-1 ring-gray-200">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-2xl" aria-hidden>
+              🍲
+            </div>
+            <div className="min-w-0">
+              <p className="truncate font-semibold text-gray-900">Hai Jebel Kitchen</p>
+              <p className="text-xs text-gray-500">Open · 1.2 km away</p>
+            </div>
+          </div>
+          <span className="shrink-0 rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">12 min</span>
+        </div>
+
+        <div className="mt-5 space-y-2 rounded-2xl bg-gray-50 p-4">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-gray-700">Kisra &amp; lentil stew</span>
+            <span className="font-medium text-gray-900">$5.00</span>
+          </div>
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-gray-700">Grilled chicken</span>
+            <span className="font-medium text-gray-900">$2.50</span>
+          </div>
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-gray-700">Delivery</span>
+            <span className="font-medium text-gray-900">$1.90</span>
+          </div>
+          <div className="flex items-center justify-between border-t border-gray-200 pt-2 text-sm">
+            <span className="font-semibold text-gray-900">Total</span>
+            <span className="font-bold text-gray-900">$9.40</span>
+          </div>
+          <div className="flex items-center justify-between text-xs text-gray-500">
+            <span>≈ SSP</span>
+            <span>14,100</span>
+          </div>
+        </div>
+
+        <ol className="mt-5 space-y-3">
+          {STATUS.map((s) => (
+            <li key={s.label} className="flex items-center gap-3">
+              <span
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                  s.state === "done"
+                    ? "bg-green-500 text-white"
+                    : s.state === "active"
+                      ? "bg-orange-600 text-white ring-4 ring-orange-100"
+                      : "bg-gray-100 text-gray-400"
+                }`}
+                aria-hidden
+              >
+                {s.state === "done" ? "✓" : s.state === "active" ? "•" : ""}
+              </span>
+              <span className={s.state === "todo" ? "text-gray-400" : "font-medium text-gray-900"}>{s.label}</span>
+            </li>
+          ))}
+        </ol>
+
+        <div className="mt-5 flex items-center justify-between rounded-2xl bg-orange-600 p-4 text-white">
+          <div>
+            <p className="text-xs text-orange-100">Pay on arrival</p>
+            <p className="font-bold">$9.40 cash</p>
+          </div>
+          <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold">Track rider →</span>
+        </div>
+      </div>
+
+      <div className="absolute -left-6 top-24 hidden items-center gap-2 rounded-2xl bg-white px-3 py-2 text-sm font-medium text-gray-800 shadow-lg ring-1 ring-gray-100 sm:flex">
+        <span className="text-lg" aria-hidden>🛵</span> Rider 2 km away
+      </div>
+      <div className="absolute -right-6 bottom-24 hidden items-center gap-2 rounded-2xl bg-white px-3 py-2 text-sm font-medium text-gray-800 shadow-lg ring-1 ring-gray-100 sm:flex">
+        <span className="text-lg" aria-hidden>💵</span> Cash on delivery
+      </div>
+    </div>
+  );
+}
 
 export default function HomePage() {
   return (
@@ -105,53 +186,10 @@ export default function HomePage() {
                 Sign in
               </Link>
             </div>
+            <p className="mt-4 text-sm text-gray-500">Free to join · No card needed · Pay cash on delivery</p>
           </div>
 
-          <div className="relative mx-auto w-full max-w-md">
-            <div className="rounded-3xl bg-white p-6 shadow-2xl shadow-orange-900/10 ring-1 ring-gray-200">
-              <div className="flex items-center gap-4">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-100 text-3xl" aria-hidden>
-                  🍲
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-gray-900">Local kitchen</p>
-                  <p className="text-sm text-gray-500">2 items · Delivering to Hai Jebel</p>
-                </div>
-                <span className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700">ETA 25 min</span>
-              </div>
-
-              <ol className="mt-6 space-y-4">
-                {STATUS.map((s) => (
-                  <li key={s.label} className="flex items-center gap-3">
-                    <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                        s.done
-                          ? "bg-green-500 text-white"
-                          : s.active
-                            ? "bg-orange-600 text-white ring-4 ring-orange-100"
-                            : "bg-gray-100 text-gray-400"
-                      }`}
-                      aria-hidden
-                    >
-                      {s.done ? "✓" : s.active ? "•" : ""}
-                    </span>
-                    <span className={s.done || s.active ? "font-medium text-gray-900" : "text-gray-400"}>{s.label}</span>
-                  </li>
-                ))}
-              </ol>
-
-              <div className="mt-6 flex items-center justify-between rounded-2xl bg-gray-50 p-4">
-                <div>
-                  <p className="text-sm text-gray-500">Pay the rider</p>
-                  <p className="text-lg font-bold text-gray-900">$9.40 · cash</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm text-gray-500">≈ SSP</p>
-                  <p className="text-lg font-bold text-gray-900">14,100</p>
-                </div>
-              </div>
-            </div>
-          </div>
+          <HeroOrderCard />
         </div>
       </section>
 
@@ -168,14 +206,14 @@ export default function HomePage() {
       </section>
 
       {/* How it works */}
-      <section className="mx-auto max-w-6xl px-4 py-20">
+      <section className="mx-auto max-w-6xl px-4 py-20 md:py-24">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-semibold uppercase tracking-wider text-orange-600">How it works</p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-gray-900 md:text-4xl">Three steps from hungry to fed</h2>
         </div>
         <div className="mt-14 grid gap-6 md:grid-cols-3">
           {STEPS.map((s) => (
-            <div key={s.n} className="relative rounded-3xl bg-gray-50 p-8 ring-1 ring-gray-100 transition hover:bg-white hover:shadow-xl hover:shadow-orange-900/5">
+            <div key={s.n} className="relative rounded-3xl bg-gray-50 p-8 ring-1 ring-gray-100 transition hover:-translate-y-1 hover:bg-white hover:shadow-xl hover:shadow-orange-900/5">
               <span className="text-5xl font-extrabold text-orange-200">{s.n}</span>
               <h3 className="mt-4 text-xl font-semibold text-gray-900">{s.title}</h3>
               <p className="mt-3 leading-relaxed text-gray-600">{s.text}</p>
@@ -185,7 +223,7 @@ export default function HomePage() {
       </section>
 
       {/* Pricing transparency */}
-      <section className="bg-gray-900 px-4 py-20 text-white">
+      <section className="bg-gray-900 px-4 py-20 text-white md:py-24">
         <div className="mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-2">
           <div>
             <p className="text-sm font-semibold uppercase tracking-wider text-orange-400">Simple pricing</p>
@@ -210,7 +248,7 @@ export default function HomePage() {
       </section>
 
       {/* Roles */}
-      <section className="mx-auto max-w-6xl px-4 py-20">
+      <section className="mx-auto max-w-6xl px-4 py-20 md:py-24">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-semibold uppercase tracking-wider text-orange-600">One app, three ways in</p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-gray-900 md:text-4xl">Built for everyone in the chain</h2>
