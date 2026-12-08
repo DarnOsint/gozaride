@@ -1,8 +1,16 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import {
+  AUTH_PRIMARY,
+  AUTH_SECONDARY,
+  AuthLayout,
+  AuthMessage,
+  Field,
+  OrDivider,
+  SubmitButton,
+} from "@/components/auth/AuthUI";
 
 export default function ForgotPasswordPage() {
   const [identifier, setIdentifier] = useState("");
@@ -39,79 +47,51 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-16">
-      <div className="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200">
-        <Image
-          src="/icons/icon-192.png"
-          alt="Gozaride"
-          width={56}
-          height={56}
-          priority
-          className="mx-auto rounded-2xl"
-        />
-        <h1 className="mt-4 text-center text-2xl font-bold">Forgot password</h1>
-        <p className="mt-2 text-center text-sm text-gray-600">
-          We will send a reset code to the email address or phone number on your account.
-        </p>
-
-        {message ? (
-          <div className="mt-6 space-y-4">
-            <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
-              {message}
+    <AuthLayout
+      title="Forgot password"
+      subtitle="We will send a reset code to the email address or phone number on your account."
+    >
+      {message ? (
+        <div className="space-y-4">
+          <AuthMessage tone="success">{message}</AuthMessage>
+          {devCode && (
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              Development only - reset code: <strong className="tracking-widest">{devCode}</strong>
             </p>
-            {devCode && (
-              <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                Development only — reset code: <strong>{devCode}</strong>
-              </p>
-            )}
-            <Link
-              href={`/reset-password?identifier=${encodeURIComponent(identifier.trim())}`}
-              className="block w-full rounded-xl bg-orange-600 py-3 text-center font-medium text-white hover:bg-orange-700"
-            >
-              Enter reset code
-            </Link>
-            <Link
-              href="/signin"
-              className="block text-center text-sm font-medium text-orange-600 hover:underline"
-            >
-              Back to sign in
-            </Link>
-          </div>
-        ) : (
-          <form onSubmit={onSubmit} className="mt-6 space-y-4">
-            <label className="block">
-              <span className="text-sm font-medium text-gray-700">Email or phone</span>
-              <input
-                type="text"
-                required
-                autoComplete="username"
-                placeholder="you@example.com or +211 921 234 567"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-gray-300 px-4 py-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30"
-              />
-            </label>
-            {error && (
-              <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-                {error}
-              </p>
-            )}
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full rounded-xl bg-orange-600 py-3 font-medium text-white hover:bg-orange-700 disabled:opacity-60"
-            >
-              {busy ? "Sending..." : "Send reset code"}
-            </button>
-            <Link
-              href="/signin"
-              className="block text-center text-sm font-medium text-orange-600 hover:underline"
-            >
-              Back to sign in
-            </Link>
-          </form>
-        )}
-      </div>
-    </div>
+          )}
+          <Link
+            href={`/reset-password?identifier=${encodeURIComponent(identifier.trim())}`}
+            className={AUTH_PRIMARY}
+          >
+            Enter reset code
+          </Link>
+          <Link href="/signin" className={AUTH_SECONDARY}>
+            Back to sign in
+          </Link>
+        </div>
+      ) : (
+        <form onSubmit={onSubmit} className="space-y-5">
+          <Field
+            id="identifier"
+            label="Email or phone"
+            icon="user"
+            type="text"
+            required
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="you@example.com or +211 921 234 567"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+          />
+          {error && <AuthMessage tone="error">{error}</AuthMessage>}
+          <SubmitButton busy={busy} label="Send reset code" busyLabel="Sending…" />
+          <OrDivider label="Remembered it?" />
+          <Link href="/signin" className={AUTH_SECONDARY}>
+            Back to sign in
+          </Link>
+        </form>
+      )}
+    </AuthLayout>
   );
 }

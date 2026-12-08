@@ -7,6 +7,9 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 export const AUTH_SECONDARY =
   "flex w-full items-center justify-center rounded-xl border border-gray-300 py-3 text-[15px] font-semibold text-gray-800 transition hover:border-orange-400 hover:text-orange-700";
 
+export const AUTH_PRIMARY =
+  "flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-orange-600 text-[15px] font-semibold text-white shadow-lg shadow-orange-600/25 transition hover:-translate-y-0.5 hover:bg-orange-700";
+
 const AUTH_INPUT =
   "w-full rounded-xl border border-gray-300 bg-white py-3 text-[15px] text-gray-900 placeholder:text-gray-400 transition focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/15";
 
@@ -109,7 +112,7 @@ export function SubmitButton({ busy, label, busyLabel }: { busy: boolean; label:
     <button
       type="submit"
       disabled={busy}
-      className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-orange-600 text-[15px] font-semibold text-white shadow-lg shadow-orange-600/25 transition hover:-translate-y-0.5 hover:bg-orange-700 disabled:translate-y-0 disabled:opacity-60"
+      className={`${AUTH_PRIMARY} disabled:translate-y-0 disabled:opacity-60`}
     >
       {busy ? (
         <>
