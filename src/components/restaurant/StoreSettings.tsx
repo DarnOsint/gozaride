@@ -1,0 +1,136 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import { api } from "@/lib/client";
+import type { ToastFn } from "@/components/app/Toast";
+import { BTN, Card, ErrorNote, INPUT, Section, Spinner, errorText } from "@/components/app/ui";
+
+type Profile = {
+  restaurant_name: string;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  is_open: boolean;
+};
+
+/** Restaurant details shown inside the Profile tab: name, address, location and opening switch. */
+export function StoreSettings({ token, toast }: { token: string; toast: ToastFn }) {
+  const [loaded, setLoaded] = useState(false);
+  const [name, setName] = useState("");
+  const [address, setAddress] = useState("");
+  const [lat, setLat] = useState("");
+  const [lng, setLng] = useState("");
+  const [isOpen, setIsOpen] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api<{ profile: Profile | null }>("/api/restaurant/profile", { token })
+      .then((d) => {
+        const p = d.profile;
+        if (p) {
+          setName(p.restaurant_name);
+          setAddress(p.address ?? "");
+          setLat(p.latitude?.toString() ?? "");
+          setLng(p.longitude?.toString() ?? "");
+          setIsOpen(p.is_open);
+        }
+      })
+      .catch((e) => setError(errorText(e)))
+      .finally(() => setLoaded(true));
+  }, [token]);
+
+  function locate() {
+    if (!navigator.geolocation) return toast("Your browser cannot share location", "error");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLat(pos.coords.latitude.toFixed(6));
+        setLng(pos.coords.longitude.toFixed(6));
+      },
+      () => toast("Location permission was denied", "error"),
+      { enableHighAccuracy: true, timeout: 10_000 },
+    );
+  }
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    const latitude = Number(lat);
+    const longitude = Number(lng);
+    if (name.trim().length < 2) return setError("Enter the restaurant name");
+    if (!lat || !lng || Number.isNaN(latitude) || Number.isNaN(longitude)) {
+      return setError("Set your location so riders can find you");
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await api("/api/restaurant/profile", {
+        token,
+        method: "PUT",
+        body: {
+          restaurant_name: name.trim(),
+          address: address.trim() || undefined,
+          latitude,
+          longitude,
+          is_open: isOpen,
+        },
+      });
+      toast("Restaurant details saved");
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Section title="Your restaurant">
+      <Card>
+        {!loaded ? (
+          <Spinner />
+        ) : (
+          <form onSubmit={save} className="space-y-4">
+            <div>
+              <label htmlFor="store-name" className="mb-1.5 block text-sm font-medium text-gray-700">Restaurant name</label>
+              <input id="store-name" value={name} onChange={(e) => setName(e.target.value)} className={INPUT} />
+            </div>
+            <div>
+              <label htmlFor="store-address" className="mb-1.5 block text-sm font-medium text-gray-700">Address</label>
+              <input id="store-address" value={address} onChange={(e) => setAddress(e.target.value)} className={INPUT} />
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-medium text-gray-700">Location</p>
+                <button type="button" onClick={locate} className={BTN.small + " text-orange-700 hover:bg-orange-50"}>
+                  Use my location
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <input aria-label="Latitude" inputMode="decimal" value={lat} onChange={(e) => setLat(e.target.value)} placeholder="Latitude" className={INPUT} />
+                <input aria-label="Longitude" inputMode="decimal" value={lng} onChange={(e) => setLng(e.target.value)} placeholder="Longitude" className={INPUT} />
+              </div>
+            </div>
+            <label className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 px-4 py-3">
+              <span>
+                <span className="block text-sm font-semibold text-gray-900">Accepting orders</span>
+                <span className="block text-xs text-gray-500">Customers can only order while you are open.</span>
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={isOpen}
+                onClick={() => setIsOpen((v) => !v)}
+                className={`relative h-7 w-12 shrink-0 rounded-full transition ${isOpen ? "bg-green-500" : "bg-gray-300"}`}
+              >
+                <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${isOpen ? "left-[22px]" : "left-0.5"}`} />
+              </button>
+            </label>
+            {error && <ErrorNote message={error} />}
+            <button type="submit" disabled={busy} className={`${BTN.dark} w-full`}>
+              {busy ? "Saving…" : "Save restaurant details"}
+            </button>
+          </form>
+        )}
+      </Card>
+    </Section>
+  );
+}

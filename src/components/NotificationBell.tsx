@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { api } from "@/lib/client";
 
@@ -14,33 +14,21 @@ type Notification = {
   created_at: string;
 };
 
-function urlBase64ToUint8Array(base64: string): Uint8Array {
-  const padding = "=".repeat((4 - (base64.length % 4)) % 4);
-  const raw = atob((base64 + padding).replace(/-/g, "+").replace(/_/g, "/"));
-  const out = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i += 1) out[i] = raw.charCodeAt(i);
-  return out;
-}
-
-/** Bell with unread count. Polls for in-app notifications and registers Web Push when available. */
+/** Header bell for roles that use the classic header. Tabbed apps show alerts in their own tab. */
 export function NotificationBell() {
   const { user, token } = useAuth();
   const [items, setItems] = useState<Notification[]>([]);
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
-  const registered = useRef(false);
 
   const load = useCallback(async () => {
     if (!token) return;
     try {
-      const data = await api<{ notifications: Notification[]; unread: number }>(
-        "/api/notifications",
-        { token },
-      );
+      const data = await api<{ notifications: Notification[]; unread: number }>("/api/notifications", { token });
       setItems(data.notifications);
       setUnread(data.unread);
     } catch {
-      // ignore transient errors; keep last state
+      // Keep the last known state on transient errors.
     }
   }, [token]);
 
@@ -55,37 +43,6 @@ export function NotificationBell() {
     return () => clearInterval(id);
   }, [user, load]);
 
-  // Register a Web Push subscription once per session when the server has keys.
-  useEffect(() => {
-    if (!user || !token || registered.current) return;
-    if (typeof window === "undefined") return;
-    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
-    registered.current = true;
-    (async () => {
-      try {
-        const cfg = await api<{ enabled: boolean; publicKey: string | null }>(
-          "/api/notifications/public-key",
-        );
-        if (!cfg.enabled || !cfg.publicKey) return;
-        const reg = await navigator.serviceWorker.ready;
-        const existing = await reg.pushManager.getSubscription();
-        const sub =
-          existing ??
-          (await reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(cfg.publicKey) as BufferSource,
-          }));
-        const json = sub.toJSON();
-        await api("/api/notifications/subscribe", {
-          token,
-          body: { endpoint: json.endpoint, keys: json.keys },
-        });
-      } catch {
-        // push is best-effort; in-app notifications still work
-      }
-    })();
-  }, [user, token]);
-
   async function markAllRead() {
     if (!token) return;
     setUnread(0);
@@ -93,7 +50,7 @@ export function NotificationBell() {
     try {
       await api("/api/notifications/read", { token, body: {} });
     } catch {
-      // reload will reconcile
+      // The next reload reconciles the state.
     }
   }
 
@@ -105,6 +62,7 @@ export function NotificationBell() {
         onClick={() => setOpen((v) => !v)}
         className="relative rounded-lg p-2 text-gray-700 hover:bg-gray-100"
         aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`}
+        aria-expanded={open}
       >
         <svg className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
           <path
@@ -121,29 +79,24 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-80 rounded-xl border border-gray-200 bg-white shadow-lg">
-          <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2">
+        <div className="absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
+          <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
             <span className="text-sm font-semibold">Notifications</span>
             {unread > 0 && (
-              <button onClick={markAllRead} className="text-xs text-orange-600 hover:underline">
+              <button onClick={markAllRead} className="text-xs font-medium text-orange-600 hover:underline">
                 Mark all read
               </button>
             )}
           </div>
-          <ul className="max-h-96 overflow-y-auto">
+          <ul className="max-h-80 overflow-y-auto overscroll-contain">
             {items.length === 0 && (
               <li className="px-4 py-6 text-center text-sm text-gray-500">No notifications yet.</li>
             )}
             {items.map((n) => (
-              <li
-                key={n.id}
-                className={`border-b border-gray-50 px-4 py-3 ${n.read_at ? "" : "bg-orange-50/50"}`}
-              >
-                <p className="text-sm font-medium">{n.title}</p>
-                {n.body && <p className="mt-0.5 text-xs text-gray-600">{n.body}</p>}
-                <p className="mt-1 text-[11px] text-gray-400">
-                  {new Date(n.created_at).toLocaleString()}
-                </p>
+              <li key={n.id} className={`border-b border-gray-50 px-4 py-3 ${n.read_at ? "" : "bg-orange-50/60"}`}>
+                <p className="break-words text-sm font-medium">{n.title}</p>
+                {n.body && <p className="mt-0.5 break-words text-xs text-gray-600">{n.body}</p>}
+                <p className="mt-1 text-[11px] text-gray-400">{new Date(n.created_at).toLocaleString()}</p>
               </li>
             ))}
           </ul>

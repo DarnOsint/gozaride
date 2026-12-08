@@ -4,6 +4,7 @@ import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
+import { PushRegistration } from "@/components/PushRegistration";
 
 const inter = Inter({ subsets: ["latin"], display: "swap" });
 
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`${inter.className} min-h-screen bg-gray-50 text-gray-900 antialiased`}>
         <AuthProvider>
           <ServiceWorkerRegister />
+          <PushRegistration />
           <SiteHeader />
           <main>{children}</main>
         </AuthProvider>

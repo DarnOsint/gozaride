@@ -5,17 +5,29 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth, type Role } from "@/context/AuthContext";
 import { dashboardFor } from "@/lib/roles";
+import { Icon, type IconName } from "@/components/ui/Icon";
+import {
+  AUTH_SECONDARY,
+  AuthLayout,
+  AuthMessage,
+  Field,
+  OrDivider,
+  PasswordField,
+  SubmitButton,
+} from "@/components/auth/AuthUI";
 
-const ROLE_OPTIONS: { value: Exclude<Role, "admin">; label: string; help: string }[] = [
-  { value: "customer", label: "Customer", help: "Order food from restaurants" },
-  { value: "rider", label: "Rider", help: "Deliver orders and earn" },
-  { value: "restaurant", label: "Restaurant", help: "Receive and fulfil orders" },
+type SignupRole = Exclude<Role, "admin">;
+
+const ROLES: { value: SignupRole; label: string; help: string; icon: IconName }[] = [
+  { value: "customer", label: "Customer", help: "Order food", icon: "food" },
+  { value: "rider", label: "Rider", help: "Deliver and earn", icon: "bike" },
+  { value: "restaurant", label: "Restaurant", help: "Fulfil orders", icon: "store" },
 ];
 
 export default function SignUpPage() {
   const { signUp, user, ready } = useAuth();
   const router = useRouter();
-  const [role, setRole] = useState<Exclude<Role, "admin">>("customer");
+  const [role, setRole] = useState<SignupRole>("customer");
   const [fullName, setFullName] = useState("");
   const [restaurantName, setRestaurantName] = useState("");
   const [email, setEmail] = useState("");
@@ -40,7 +52,11 @@ export default function SignUpPage() {
     e.preventDefault();
     setError(null);
     if (!email.trim() && !phone.trim()) {
-      setError("Enter an email address or a phone number");
+      setError("Add an email address or a phone number");
+      return;
+    }
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters");
       return;
     }
     if (password !== confirm) {
@@ -49,7 +65,7 @@ export default function SignUpPage() {
     }
     setBusy(true);
     try {
-      const user = await signUp({
+      const signedUp = await signUp({
         full_name: fullName.trim(),
         email: email.trim() || undefined,
         phone: phone.trim() || undefined,
@@ -58,7 +74,7 @@ export default function SignUpPage() {
         referral_code: referral.trim() || undefined,
         restaurant_name: role === "restaurant" ? restaurantName.trim() || undefined : undefined,
       });
-      router.push(dashboardFor(user.role));
+      router.push(dashboardFor(signedUp.role));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign up failed");
     } finally {
@@ -66,101 +82,140 @@ export default function SignUpPage() {
     }
   }
 
-  const field =
-    "mt-1 w-full rounded-xl border border-gray-300 px-4 py-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30";
+  const passwordsMatch = confirm.length > 0 && confirm === password;
 
   return (
-    <div className="mx-auto max-w-md px-4 py-12">
-      <div className="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-gray-200">
-        <h1 className="text-2xl font-bold">Create your account</h1>
-
-        <fieldset className="mt-6">
-          <legend className="text-sm font-medium text-gray-700">I want to</legend>
-          <div className="mt-2 grid gap-2">
-            {ROLE_OPTIONS.map((opt) => (
-              <label
-                key={opt.value}
-                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${
-                  role === opt.value ? "border-orange-600 bg-orange-50" : "border-gray-200"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="role"
-                  value={opt.value}
-                  checked={role === opt.value}
-                  onChange={() => setRole(opt.value)}
-                  className="mt-1"
-                />
-                <span>
-                  <span className="block font-medium">{opt.label}</span>
-                  <span className="block text-sm text-gray-600">{opt.help}</span>
-                </span>
-              </label>
-            ))}
+    <AuthLayout
+      title="Create your account"
+      subtitle="Join Gozaride to order food, deliver orders or run your kitchen."
+    >
+      <form onSubmit={onSubmit} className="space-y-6">
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium text-gray-700">I want to</legend>
+          <div role="radiogroup" className="grid grid-cols-3 gap-2">
+            {ROLES.map((r) => {
+              const selected = role === r.value;
+              return (
+                <button
+                  key={r.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setRole(r.value)}
+                  className={`flex flex-col items-center gap-2 rounded-2xl border px-2 py-3.5 text-center transition ${
+                    selected
+                      ? "border-orange-500 bg-orange-50 ring-4 ring-orange-500/10"
+                      : "border-gray-200 hover:border-orange-300"
+                  }`}
+                >
+                  <span
+                    className={`flex h-10 w-10 items-center justify-center rounded-full ${
+                      selected ? "bg-orange-600 text-white" : "bg-gray-100 text-gray-500"
+                    }`}
+                  >
+                    <Icon name={r.icon} className="h-5 w-5" />
+                  </span>
+                  <span className="text-sm font-semibold text-gray-900">{r.label}</span>
+                  <span className="text-[11px] leading-tight text-gray-500">{r.help}</span>
+                </button>
+              );
+            })}
           </div>
         </fieldset>
 
-        <form onSubmit={onSubmit} className="mt-6 space-y-4">
-          <label className="block">
-            <span className="text-sm font-medium text-gray-700">Full name</span>
-            <input className={field} required minLength={2} maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" />
-          </label>
+        <div className="space-y-4">
+          <Field
+            id="full-name"
+            label="Full name"
+            icon="user"
+            autoComplete="name"
+            required
+            minLength={2}
+            maxLength={100}
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+          />
           {role === "restaurant" && (
-            <label className="block">
-              <span className="text-sm font-medium text-gray-700">Restaurant name</span>
-              <input className={field} required minLength={2} maxLength={120} value={restaurantName} onChange={(e) => setRestaurantName(e.target.value)} />
-            </label>
-          )}
-          <p className="text-sm text-gray-600">
-            Use your email address, your phone number, or both — you can sign in with either.
-          </p>
-          <label className="block">
-            <span className="text-sm font-medium text-gray-700">Email</span>
-            <input className={field} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" />
-          </label>
-          <label className="block">
-            <span className="text-sm font-medium text-gray-700">Phone</span>
-            <input className={field} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+211 921 234 567" autoComplete="tel" />
-          </label>
-          <label className="block">
-            <span className="text-sm font-medium text-gray-700">Password (min 8 characters)</span>
-            <input className={field} type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
-          </label>
-          <label className="block">
-            <span className="text-sm font-medium text-gray-700">Confirm password</span>
-            <input className={field} type="password" required minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
-          </label>
-          <label className="block">
-            <span className="text-sm font-medium text-gray-700">Referral code (optional)</span>
-            <input
-              className={field}
-              value={referral}
-              onChange={(e) => setReferral(e.target.value.toUpperCase())}
-              placeholder="e.g. ABC234XY"
-              maxLength={16}
+            <Field
+              id="restaurant-name"
+              label="Restaurant name"
+              icon="store"
+              required
+              minLength={2}
+              maxLength={120}
+              value={restaurantName}
+              onChange={(e) => setRestaurantName(e.target.value)}
             />
-            <span className="mt-1 block text-xs text-gray-500">Both of you get bonus points when you sign up.</span>
-          </label>
-
-          {error && (
-            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-              {error}
-            </p>
           )}
+        </div>
 
-          <button type="submit" disabled={busy} className="w-full rounded-xl bg-orange-600 py-3 font-medium text-white hover:bg-orange-700 disabled:opacity-60">
-            {busy ? "Creating account..." : "Create account"}
-          </button>
-        </form>
+        <div className="space-y-4">
+          <Field
+            id="email"
+            label="Email"
+            icon="mail"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <Field
+            id="phone"
+            label="Phone"
+            icon="phone"
+            type="tel"
+            autoComplete="tel"
+            placeholder="+211 921 234 567"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            hint="Add an email, a phone number or both. You can sign in with either."
+          />
+        </div>
 
-        <p className="mt-6 text-center text-sm text-gray-600">
-          Already registered?{" "}
-          <Link href="/signin" className="font-medium text-orange-600 hover:underline">
-            Sign in
-          </Link>
-        </p>
-      </div>
-    </div>
+        <div className="space-y-4">
+          <PasswordField
+            id="password"
+            label="Password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            hint="At least 8 characters"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <PasswordField
+            id="confirm"
+            label="Confirm password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            hint={passwordsMatch ? "Passwords match" : undefined}
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
+        </div>
+
+        <Field
+          id="referral"
+          label="Referral code (optional)"
+          placeholder="e.g. ABC234XY"
+          maxLength={16}
+          autoCapitalize="characters"
+          value={referral}
+          onChange={(e) => setReferral(e.target.value.toUpperCase())}
+          hint="Both of you get bonus points when you sign up."
+        />
+
+        {error && <AuthMessage tone="error">{error}</AuthMessage>}
+
+        <SubmitButton busy={busy} label="Create account" busyLabel="Creating account…" />
+      </form>
+
+      <OrDivider label="Already registered?" />
+      <Link href="/signin" className={AUTH_SECONDARY}>
+        Sign in
+      </Link>
+    </AuthLayout>
   );
 }

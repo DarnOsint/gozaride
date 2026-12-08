@@ -21,6 +21,8 @@ const AUTH_ROUTES = new Set([
   "/reset-password",
 ]);
 
+const APP_ROUTE_PREFIXES = ["/customer", "/rider", "/restaurant"];
+
 export function SiteHeader() {
   const { user, ready, signOut } = useAuth();
   const [open, setOpen] = useState(false);
@@ -32,8 +34,8 @@ export function SiteHeader() {
     setOpen(false);
   }, [pathname]);
 
-  // Auth screens are a focused entry point for the installed PWA.
-  if (AUTH_ROUTES.has(pathname)) return null;
+  // Auth screens and the tabbed role apps render their own chrome.
+  if (AUTH_ROUTES.has(pathname) || APP_ROUTE_PREFIXES.some((p) => pathname.startsWith(p))) return null;
 
   return (
     <header className="sticky top-0 z-40 border-b border-gray-200 bg-white/90 backdrop-blur">
