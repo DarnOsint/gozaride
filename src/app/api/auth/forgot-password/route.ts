@@ -3,6 +3,7 @@ import { forgotPasswordSchema } from "@/lib/validation";
 import { clientIp, hitLimit } from "@/lib/rateLimit";
 import { isEmailIdentifier, isUsableIdentifier, normalizeIdentifier } from "@/lib/identity";
 import { findByIdentifier } from "@/lib/users";
+import { appUrl } from "@/lib/appUrl";
 import {
   canRevealResetCode,
   sendMail,
@@ -40,12 +41,7 @@ export async function POST(req: Request) {
     const channel = isEmailIdentifier(identifier) ? "email" : "sms";
     const code = await issueResetCode(user.id, channel);
 
-    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || new URL(req.url).origin).replace(
-      /\/$/,
-      "",
-    );
-    const link = `${appUrl}/reset-password?identifier=${encodeURIComponent(identifier)}&code=${encodeURIComponent(code)}`;
-
+    const link = `${appUrl()}/reset-password?identifier=${encodeURIComponent(identifier)}&code=${encodeURIComponent(code)}`;
     const delivered =
       channel === "email"
         ? Boolean(

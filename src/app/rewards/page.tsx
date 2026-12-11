@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { RequireRole } from "@/components/RequireRole";
 import { useAuth } from "@/context/AuthContext";
 import { api, money } from "@/lib/client";
+import { appUrl } from "@/lib/appUrl";
 
 type Loyalty = {
   points: number;
@@ -36,7 +37,7 @@ function RewardsDashboard({ token }: { token: string }) {
   }, [token]);
 
   useEffect(() => {
-    setOrigin(window.location.origin);
+    setOrigin(appUrl());
     load().catch((e) => setMessage(e instanceof Error ? e.message : "Could not load rewards"));
   }, [load]);
 

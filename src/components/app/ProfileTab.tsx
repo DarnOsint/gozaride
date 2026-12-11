@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useAuth, type User } from "@/context/AuthContext";
 import { api, money, ssp } from "@/lib/client";
+import { appUrl } from "@/lib/appUrl";
 import { Icon } from "@/components/ui/Icon";
 import type { ToastFn } from "./Toast";
 import { BTN, INPUT, Card, Row, Section, Stat, errorText, initials } from "./ui";
@@ -240,7 +241,7 @@ export function ProfileTab({
                       </button>
                       <button
                         type="button"
-                        onClick={() => copy(`${window.location.origin}/signup?ref=${code}`, "Invite link")}
+                        onClick={() => copy(`${appUrl()}/signup?ref=${code}`, "Invite link")}
                         className={BTN.primary + " !px-3 !py-2 text-xs"}
                       >
                         Invite link
