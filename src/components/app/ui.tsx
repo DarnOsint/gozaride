@@ -149,3 +149,66 @@ export function initials(name: string): string {
 export function errorText(e: unknown): string {
   return e instanceof Error ? e.message : "Something went wrong";
 }
+
+/** Pill-style segmented filter with optional counts. */
+export function Segments<T extends string>({
+  value,
+  onChange,
+  options,
+  label,
+}: {
+  value: T;
+  onChange: (value: T) => void;
+  options: { id: T; label: string; count?: number }[];
+  label: string;
+}) {
+  return (
+    <div role="tablist" aria-label={label} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+      {options.map((o) => {
+        const selected = o.id === value;
+        return (
+          <button
+            key={o.id}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            onClick={() => onChange(o.id)}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition ${
+              selected ? "bg-white text-neutral-950" : "bg-white/[0.06] text-white/70 ring-1 ring-white/10 hover:bg-white/10"
+            }`}
+          >
+            {o.label}
+            {o.count !== undefined && o.count > 0 && (
+              <span
+                className={`min-w-5 rounded-full px-1.5 text-center text-xs font-bold ${
+                  selected ? "bg-orange-600 text-white" : "bg-white/10 text-white/80"
+                }`}
+              >
+                {o.count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Search field with a leading icon, styled to match INPUT. */
+export function SearchInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+  return (
+    <div className="relative">
+      <svg className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-white/35" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.2-5.2M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
+      </svg>
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        className={`${INPUT} pl-11`}
+      />
+    </div>
+  );
+}

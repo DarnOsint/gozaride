@@ -4,22 +4,18 @@ import { useCallback, useEffect, useState } from "react";
 import { MapView, type MapMarker } from "@/components/MapView";
 import { Icon } from "@/components/ui/Icon";
 import { api, money, ssp } from "@/lib/client";
-import { ORDER_STATUS_LABEL } from "@/lib/orderTransitions";
 import type { ToastFn } from "@/components/app/Toast";
-import { BTN, Card, Empty, ErrorNote, Spinner, StatusPill, errorText } from "@/components/app/ui";
-
-type OrderItem = { name: string; quantity: number };
-
-type Order = {
-  id: string;
-  status: string;
-  restaurant_name: string;
-  total_usd: number;
-  total_ssp: number;
-  rider_name: string | null;
-  items: OrderItem[];
-  created_at: string;
-};
+import { BTN, Empty, ErrorNote, Segments, Sheet, Spinner, StatusPill, errorText } from "@/components/app/ui";
+import {
+  ACTIVE_STATUSES,
+  ContactLinks,
+  OrderTimeline,
+  itemSummary,
+  orderRef,
+  orderUsd,
+  timeAgo,
+  type Order,
+} from "@/components/app/orders";
 
 type Track = {
   status: string;
@@ -29,21 +25,39 @@ type Track = {
   rider_location: { latitude: number; longitude: number; recorded_at: string } | null;
 };
 
-const ACTIVE = ["pending", "confirmed", "preparing", "ready_for_pickup", "out_for_delivery"];
 const CANCELLABLE = ["pending", "confirmed"];
 const PROGRESS = ["confirmed", "preparing", "ready_for_pickup", "out_for_delivery", "delivered"];
 
-export function MyOrdersTab({ token, toast }: { token: string; toast: ToastFn }) {
+const STATUS_HINT: Record<string, string> = {
+  pending: "Waiting for the restaurant to confirm",
+  confirmed: "The restaurant accepted your order",
+  preparing: "Your food is being prepared",
+  ready_for_pickup: "Ready, waiting for a rider",
+  out_for_delivery: "Your rider is on the way",
+};
+
+export function MyOrdersTab({
+  token,
+  toast,
+  focusOrderId,
+  onFocusHandled,
+  onReorder,
+}: {
+  token: string;
+  toast: ToastFn;
+  /** Open this order's details once orders load (from an alert). */
+  focusOrderId?: string | null;
+  onFocusHandled?: () => void;
+  onReorder: (order: Order) => void;
+}) {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState<string | null>(null);
-  const [tracking, setTracking] = useState<string | null>(null);
-  const [rating, setRating] = useState<string | null>(null);
-  const [rated, setRated] = useState<Set<string>>(new Set());
+  const [view, setView] = useState<"active" | "past">("active");
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const data = await api<{ orders: Order[] }>("/api/orders?limit=30", { token });
+      const data = await api<{ orders: Order[] }>("/api/orders?limit=50", { token });
       setOrders(data.orders);
       setError(null);
     } catch (e) {
@@ -55,26 +69,28 @@ export function MyOrdersTab({ token, toast }: { token: string; toast: ToastFn })
     load();
   }, [load]);
 
-  const hasActive = orders?.some((o) => ACTIVE.includes(o.status)) ?? false;
+  const active = orders?.filter((o) => ACTIVE_STATUSES.includes(o.status)) ?? [];
+  const past = orders?.filter((o) => !ACTIVE_STATUSES.includes(o.status)) ?? [];
+
+  // Keep live orders fresh.
   useEffect(() => {
-    if (!hasActive) return;
+    if (active.length === 0) return;
     const id = setInterval(load, 10_000);
     return () => clearInterval(id);
-  }, [hasActive, load]);
+  }, [active.length, load]);
 
-  async function cancel(order: Order) {
-    try {
-      await api(`/api/orders/${order.id}/status`, {
-        token,
-        body: { status: "cancelled", reason: "Cancelled by customer" },
-      });
-      setConfirming(null);
-      toast("Order cancelled");
-      await load();
-    } catch (e) {
-      toast(errorText(e), "error");
-    }
-  }
+  // Default to Past when nothing is in progress.
+  useEffect(() => {
+    if (orders && active.length === 0 && past.length > 0) setView("past");
+    // Only on first load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orders === null]);
+
+  useEffect(() => {
+    if (!focusOrderId || !orders) return;
+    if (orders.some((o) => o.id === focusOrderId)) setOpenId(focusOrderId);
+    onFocusHandled?.();
+  }, [focusOrderId, orders, onFocusHandled]);
 
   if (error && !orders) return <ErrorNote message={error} />;
   if (!orders) return <Spinner label="Loading your orders" />;
@@ -82,110 +98,240 @@ export function MyOrdersTab({ token, toast }: { token: string; toast: ToastFn })
     return <Empty icon="receipt" title="No orders yet" text="Your orders and their progress will show up here." />;
   }
 
+  const list = view === "active" ? active : past;
+  const opened = orders.find((o) => o.id === openId) ?? null;
+
   return (
-    <div className="space-y-3">
-      {hasActive && <p className="text-xs text-white/50">Updates refresh automatically.</p>}
-      {orders.map((order) => {
-        const isActive = ACTIVE.includes(order.status);
-        const canTrack = order.status === "ready_for_pickup" || order.status === "out_for_delivery";
-        const canRate = order.status === "delivered" && !rated.has(order.id);
-        const stepIndex = PROGRESS.indexOf(order.status);
+    <div className="space-y-4">
+      <Segments
+        label="Order list"
+        value={view}
+        onChange={setView}
+        options={[
+          { id: "active", label: "In progress", count: active.length },
+          { id: "past", label: "Past orders", count: past.length },
+        ]}
+      />
 
-        return (
-          <Card key={order.id} className="space-y-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="truncate font-bold text-white">{order.restaurant_name}</p>
-                <p className="mt-0.5 line-clamp-2 text-sm text-white/50">
-                  {order.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
-                </p>
-              </div>
-              <StatusPill status={order.status} />
-            </div>
+      {list.length === 0 ? (
+        <Empty
+          icon="receipt"
+          title={view === "active" ? "Nothing in progress" : "No past orders"}
+          text={view === "active" ? "Orders you place will be tracked here." : "Delivered and cancelled orders appear here."}
+        />
+      ) : (
+        <ul className="space-y-3">
+          {list.map((order) => (
+            <li key={order.id}>
+              <OrderCard order={order} onOpen={() => setOpenId(order.id)} />
+            </li>
+          ))}
+        </ul>
+      )}
 
-            {isActive && order.status !== "pending" && (
-              <div className="flex gap-1" aria-label={`Progress: ${ORDER_STATUS_LABEL[order.status] ?? order.status}`}>
-                {PROGRESS.map((step, i) => (
-                  <span
-                    key={step}
-                    className={`h-1.5 flex-1 rounded-full ${i <= stepIndex ? "bg-orange-500" : "bg-white/10"}`}
-                  />
-                ))}
-              </div>
-            )}
+      {active.length > 0 && view === "active" && <p className="text-center text-xs text-white/40">Updates refresh automatically.</p>}
 
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="font-bold text-white">{money(order.total_usd)}</span>
-              <span className="text-right text-xs text-white/50">
-                {ssp(order.total_ssp)} · cash on delivery
-                <br />
-                {new Date(order.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
-              </span>
-            </div>
-
-            {(canTrack || canRate || CANCELLABLE.includes(order.status)) && (
-              <div className="flex flex-wrap gap-2 border-t border-white/5 pt-3">
-                {canTrack && (
-                  <button
-                    type="button"
-                    onClick={() => setTracking(tracking === order.id ? null : order.id)}
-                    className={BTN.secondary + " !px-3 !py-2 text-xs"}
-                  >
-                    <Icon name="map" className="h-4 w-4" />
-                    {tracking === order.id ? "Hide map" : "Track rider"}
-                  </button>
-                )}
-                {canRate && (
-                  <button
-                    type="button"
-                    onClick={() => setRating(rating === order.id ? null : order.id)}
-                    className={BTN.secondary + " !px-3 !py-2 text-xs"}
-                  >
-                    <Icon name="star" className="h-4 w-4" />
-                    Rate & tip
-                  </button>
-                )}
-                {CANCELLABLE.includes(order.status) &&
-                  (confirming === order.id ? (
-                    <div className="flex w-full items-center justify-between gap-2 rounded-xl bg-red-500/10 px-3 py-2">
-                      <span className="text-xs font-medium text-red-300">Cancel this order?</span>
-                      <div className="flex gap-2">
-                        <button type="button" onClick={() => setConfirming(null)} className={BTN.small + " text-white/75 hover:bg-white/10"}>
-                          Keep
-                        </button>
-                        <button type="button" onClick={() => cancel(order)} className={BTN.small + " bg-red-600 text-white hover:bg-red-700"}>
-                          Cancel order
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <button type="button" onClick={() => setConfirming(order.id)} className={BTN.small + " text-red-400 hover:bg-red-500/10"}>
-                      Cancel order
-                    </button>
-                  ))}
-              </div>
-            )}
-
-            {isActive && !canTrack && order.status !== "pending" && (
-              <p className="text-xs text-white/50">The restaurant is preparing your order. Tracking starts when a rider picks it up.</p>
-            )}
-
-            {tracking === order.id && <LiveTrack orderId={order.id} token={token} />}
-            {rating === order.id && (
-              <RateOrder
-                order={order}
-                token={token}
-                toast={toast}
-                onDone={() => {
-                  setRated((s) => new Set(s).add(order.id));
-                  setRating(null);
-                }}
-              />
-            )}
-          </Card>
-        );
-      })}
+      {opened && (
+        <OrderSheet
+          order={opened}
+          token={token}
+          toast={toast}
+          onClose={() => setOpenId(null)}
+          onChanged={load}
+          onReorder={() => {
+            setOpenId(null);
+            onReorder(opened);
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+function OrderCard({ order, onOpen }: { order: Order; onOpen: () => void }) {
+  const isActive = ACTIVE_STATUSES.includes(order.status);
+  const stepIndex = PROGRESS.indexOf(order.status);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`w-full space-y-3 rounded-2xl p-4 text-left ring-1 transition active:scale-[0.99] ${
+        isActive ? "bg-orange-500/[0.07] ring-orange-500/25" : "bg-white/[0.04] ring-white/10 hover:bg-white/[0.06]"
+      }`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate font-bold text-white">{order.restaurant_name}</p>
+          <p className="mt-0.5 line-clamp-1 text-sm text-white/50">{itemSummary(order)}</p>
+        </div>
+        <StatusPill status={order.status} />
+      </div>
+
+      {isActive && (
+        <div className="space-y-2">
+          <div className="flex gap-1" aria-hidden>
+            {PROGRESS.map((step, i) => (
+              <span key={step} className={`h-1.5 flex-1 rounded-full ${i <= stepIndex ? "bg-orange-500" : "bg-white/10"}`} />
+            ))}
+          </div>
+          <p className="text-sm font-medium text-white/80">{STATUS_HINT[order.status]}</p>
+        </div>
+      )}
+
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <span className="font-bold text-white">
+          {money(order.total_usd)} <span className="font-normal text-white/45">· {ssp(order.total_ssp)}</span>
+        </span>
+        <span className="flex items-center gap-1 text-xs text-white/45">
+          {orderRef(order.id)} · {timeAgo(order.created_at)}
+          <Icon name="chevron" className="h-4 w-4" />
+        </span>
+      </div>
+
+      {order.status === "delivered" && !order.customer_rated && (
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-orange-400">
+          <Icon name="star" className="h-4 w-4" />
+          Rate your order
+        </p>
+      )}
+    </button>
+  );
+}
+
+function OrderSheet({
+  order,
+  token,
+  toast,
+  onClose,
+  onChanged,
+  onReorder,
+}: {
+  order: Order;
+  token: string;
+  toast: ToastFn;
+  onClose: () => void;
+  onChanged: () => Promise<void>;
+  onReorder: () => void;
+}) {
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const canTrack = order.status === "out_for_delivery";
+  const subtotalUsd = orderUsd(order, order.subtotal_ssp);
+  const feeUsd = orderUsd(order, order.delivery_fee_ssp);
+
+  async function cancel() {
+    setBusy(true);
+    try {
+      await api(`/api/orders/${order.id}/status`, { token, body: { status: "cancelled", reason: "Cancelled by customer" } });
+      toast("Order cancelled");
+      setConfirmingCancel(false);
+      await onChanged();
+    } catch (e) {
+      toast(errorText(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet title={`${order.restaurant_name} ${orderRef(order.id)}`} onClose={onClose}>
+      <div className="space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <StatusPill status={order.status} />
+          <span className="text-xs text-white/45">
+            {new Date(order.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+          </span>
+        </div>
+
+        {canTrack && <LiveTrack orderId={order.id} token={token} />}
+
+        <OrderTimeline order={order} />
+
+        {order.rider_name && (
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] p-3 ring-1 ring-white/10">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-sky-300">
+                <Icon name="bike" className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs text-white/45">Your rider</p>
+                <p className="truncate font-semibold text-white">{order.rider_name}</p>
+              </div>
+            </div>
+            {ACTIVE_STATUSES.includes(order.status) && <ContactLinks phone={order.rider_phone} phoneLabel="Call" />}
+          </div>
+        )}
+
+        {ACTIVE_STATUSES.includes(order.status) && order.restaurant_phone && (
+          <ContactLinks phone={order.restaurant_phone} phoneLabel="Call restaurant" />
+        )}
+
+        <div className="space-y-2 rounded-xl bg-white/[0.04] p-4 ring-1 ring-white/10 text-sm">
+          {order.items.map((line) => (
+            <div key={line.menu_item_id} className="flex justify-between gap-3">
+              <span className="min-w-0 text-white/80">
+                <span className="font-semibold text-white">{line.quantity}×</span> {line.name}
+              </span>
+              <span className="shrink-0 text-white/80">{money(line.line_total_usd)}</span>
+            </div>
+          ))}
+          <div className="space-y-1.5 border-t border-white/10 pt-2 text-white/60">
+            <div className="flex justify-between"><span>Subtotal</span><span>{money(subtotalUsd)}</span></div>
+            <div className="flex justify-between"><span>Delivery fee</span><span>{money(feeUsd)}</span></div>
+            {order.tip_usd > 0 && <div className="flex justify-between"><span>Tip for rider</span><span>{money(order.tip_usd)}</span></div>}
+          </div>
+          <div className="flex items-baseline justify-between border-t border-white/10 pt-2">
+            <span className="font-bold text-white">Total, cash on delivery</span>
+            <span className="text-right">
+              <span className="block font-display text-lg font-bold text-white">{money(order.total_usd)}</span>
+              <span className="block text-xs text-white/45">{ssp(order.total_ssp)}</span>
+            </span>
+          </div>
+        </div>
+
+        <div className="space-y-1 text-sm">
+          <p className="text-white/45">Deliver to</p>
+          <p className="text-white">{order.delivery_address}</p>
+          {order.notes && <p className="text-white/60">Note: {order.notes}</p>}
+        </div>
+
+        {order.status === "delivered" && !order.customer_rated && (
+          <RateOrder order={order} token={token} toast={toast} onDone={onChanged} />
+        )}
+        {order.status === "delivered" && order.customer_rated && (
+          <p className="flex items-center gap-2 rounded-xl bg-green-500/10 px-4 py-3 text-sm text-green-300">
+            <Icon name="check-circle" className="h-5 w-5" />
+            Thanks, you rated this order.
+          </p>
+        )}
+
+        {CANCELLABLE.includes(order.status) &&
+          (confirmingCancel ? (
+            <div className="space-y-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4">
+              <p className="text-sm font-semibold text-red-200">Cancel this order? The restaurant will stop preparing it.</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setConfirmingCancel(false)} className={BTN.secondary}>
+                  Keep order
+                </button>
+                <button type="button" onClick={cancel} disabled={busy} className={`${BTN.small} bg-red-600 text-sm text-white hover:bg-red-500`}>
+                  {busy ? "Cancelling…" : "Yes, cancel"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setConfirmingCancel(true)} className={`${BTN.danger} w-full`}>
+              Cancel order
+            </button>
+          ))}
+
+        {!ACTIVE_STATUSES.includes(order.status) && (
+          <button type="button" onClick={onReorder} className={`${BTN.primary} w-full`}>
+            <Icon name="refresh" className="h-4 w-4" />
+            Order this again
+          </button>
+        )}
+      </div>
+    </Sheet>
   );
 }
 
@@ -206,7 +352,7 @@ function LiveTrack({ orderId, token }: { orderId: string; token: string }) {
     };
   }, [orderId, token]);
 
-  if (!track) return <p className="text-sm text-white/50">Loading live map…</p>;
+  if (!track) return <div className="h-52 animate-pulse rounded-2xl bg-white/[0.04]" aria-label="Loading live map" />;
 
   const markers: MapMarker[] = [
     { lat: track.origin.lat, lng: track.origin.lng, kind: "restaurant", label: track.origin.name ?? "Restaurant" },
@@ -227,36 +373,41 @@ function LiveTrack({ orderId, token }: { orderId: string; token: string }) {
   return (
     <div className="space-y-2">
       <div className="overflow-hidden rounded-2xl ring-1 ring-white/10">
-        <MapView center={center} zoom={14} markers={markers} follow={!!track.rider_location} className="h-56 w-full" />
+        <MapView center={center} zoom={14} markers={markers} follow={!!track.rider_location} className="h-52 w-full" />
       </div>
-      <p className="text-xs text-white/50">
+      <p className="flex items-center gap-2 text-xs text-white/50">
+        <span className="h-2 w-2 animate-pulse rounded-full bg-sky-400" aria-hidden />
         {track.rider_location
-          ? `${track.rider_name ?? "Your rider"} last seen ${new Date(track.rider_location.recorded_at).toLocaleTimeString()}`
-          : "Waiting for a rider to share their location…"}
+          ? `${track.rider_name ?? "Your rider"} · updated ${timeAgo(track.rider_location.recorded_at)}`
+          : "Waiting for your rider to share their location…"}
       </p>
     </div>
   );
 }
 
-function RateOrder({ order, token, toast, onDone }: { order: Order; token: string; toast: ToastFn; onDone: () => void }) {
+function RateOrder({ order, token, toast, onDone }: { order: Order; token: string; toast: ToastFn; onDone: () => Promise<void> }) {
   const [riderStars, setRiderStars] = useState(5);
   const [foodStars, setFoodStars] = useState(5);
   const [tip, setTip] = useState("");
+  const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function submit() {
+    const tipUsd = tip ? Number(tip) : 0;
+    if (!(tipUsd >= 0) || tipUsd > 1000) return toast("Enter a tip between $0 and $1,000", "error");
     setBusy(true);
     try {
       await api(`/api/orders/${order.id}/rate`, {
         token,
         body: {
-          rider_stars: order.rider_name ? riderStars : undefined,
+          rider_stars: order.rider_id ? riderStars : undefined,
           restaurant_stars: foodStars,
-          tip_usd: Number(tip) || 0,
+          comment: comment.trim() || undefined,
+          tip_usd: tipUsd,
         },
       });
       toast("Thanks for your feedback!");
-      onDone();
+      await onDone();
     } catch (e) {
       toast(errorText(e), "error");
     } finally {
@@ -265,26 +416,44 @@ function RateOrder({ order, token, toast, onDone }: { order: Order; token: strin
   }
 
   return (
-    <div className="space-y-4 rounded-2xl bg-white/[0.04] p-4">
-      {order.rider_name && <StarRow label={`Rider · ${order.rider_name}`} value={riderStars} onChange={setRiderStars} />}
+    <div className="space-y-4 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
+      <p className="font-display text-lg font-bold text-white">How was it?</p>
+      {order.rider_id && <StarRow label={`Rider · ${order.rider_name ?? "your rider"}`} value={riderStars} onChange={setRiderStars} />}
       <StarRow label={`Food · ${order.restaurant_name}`} value={foodStars} onChange={setFoodStars} />
       <div>
-        <label htmlFor={`tip-${order.id}`} className="mb-1.5 block text-sm font-medium text-white/75">
-          Tip for the rider (USD)
+        <label htmlFor={`comment-${order.id}`} className="mb-1.5 block text-sm font-medium text-white/75">
+          Comment (optional)
         </label>
-        <div className="relative">
-          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-white/50">$</span>
-          <input
-            id={`tip-${order.id}`}
-            inputMode="decimal"
-            value={tip}
-            onChange={(e) => setTip(e.target.value)}
-            placeholder="0.00"
-            className="w-full rounded-xl border border-white/15 bg-neutral-900 py-2.5 pl-7 pr-3.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/15"
-          />
-        </div>
+        <textarea
+          id={`comment-${order.id}`}
+          rows={2}
+          maxLength={500}
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          className="w-full rounded-xl border border-white/15 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/15"
+        />
       </div>
-      <button type="button" onClick={submit} disabled={busy} className={`${BTN.dark} w-full`}>
+      {order.rider_id && (
+        <div>
+          <p className="mb-1.5 text-sm font-medium text-white/75">Tip your rider (USD)</p>
+          <div className="flex gap-2">
+            {["0", "0.5", "1", "2"].map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTip(t === "0" ? "" : t)}
+                aria-pressed={(tip || "0") === t}
+                className={`flex-1 rounded-xl py-2.5 text-sm font-semibold transition ${
+                  (tip || "0") === t ? "bg-orange-600 text-white" : "bg-white/[0.06] text-white/75 ring-1 ring-white/10"
+                }`}
+              >
+                {t === "0" ? "None" : money(Number(t))}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <button type="button" onClick={submit} disabled={busy} className={`${BTN.primary} w-full`}>
         {busy ? "Sending…" : "Submit rating"}
       </button>
     </div>
@@ -313,3 +482,4 @@ function StarRow({ label, value, onChange }: { label: string; value: number; onC
     </div>
   );
 }
+

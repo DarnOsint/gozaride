@@ -1,6 +1,7 @@
 /**
  * Shared SELECT for food orders: customer, restaurant and rider names, the
- * line items as JSON, and the rider's earnings for that order.
+ * line items as JSON, contact phones, whether the customer has rated it,
+ * and the rider's earnings for that order.
  * Callers append a WHERE clause and ORDER/LIMIT.
  */
 export const ORDER_SELECT = `
@@ -32,6 +33,12 @@ export const ORDER_SELECT = `
     o.cancelled_at,
     o.cancel_reason,
     cu.full_name AS customer_name,
+    cu.phone AS customer_phone,
+    ru.phone AS rider_phone,
+    rsu.phone AS restaurant_phone,
+    EXISTS (
+      SELECT 1 FROM ratings rt WHERE rt.order_id = o.id AND rt.rater_id = o.customer_id
+    ) AS customer_rated,
     ru.full_name AS rider_name,
     COALESCE(sp.restaurant_name, '') AS restaurant_name,
     ROUND(
@@ -60,4 +67,5 @@ export const ORDER_SELECT = `
   JOIN users cu ON cu.id = o.customer_id
   LEFT JOIN users ru ON ru.id = o.rider_id
   LEFT JOIN restaurant_profiles sp ON sp.user_id = o.restaurant_id
+  LEFT JOIN users rsu ON rsu.id = o.restaurant_id
 `;

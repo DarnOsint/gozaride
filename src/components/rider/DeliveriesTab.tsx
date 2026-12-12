@@ -6,24 +6,8 @@ import { Icon } from "@/components/ui/Icon";
 import { api, money, ssp } from "@/lib/client";
 import type { ToastFn } from "@/components/app/Toast";
 import { BTN, Card, Empty, Spinner, errorText } from "@/components/app/ui";
-
-type Order = {
-  id: string;
-  status: string;
-  restaurant_name: string;
-  customer_name: string | null;
-  pickup_address: string | null;
-  pickup_lat: number | null;
-  pickup_lng: number | null;
-  delivery_address: string;
-  delivery_lat: number | null;
-  delivery_lng: number | null;
-  total_usd: number;
-  total_ssp: number;
-  rider_earnings_usd: number;
-  rider_earnings_ssp: number;
-  items: { name: string; quantity: number }[];
-};
+import { ContactLinks, itemSummary, orderRef, timeAgo, type Order } from "@/components/app/orders";
+import { distanceKm } from "@/lib/orderTransitions";
 
 type Point = { lat: number; lng: number };
 
@@ -180,23 +164,52 @@ export function DeliveriesTab({ token, toast }: { token: string; toast: ToastFn 
       </Card>
 
       {active && (
-        <Card className="space-y-4 border-orange-500/30 bg-orange-50/60 ring-orange-500/30">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-orange-400">Active delivery</p>
-            <p className="mt-1 font-bold text-white">Pick up at {active.restaurant_name}</p>
-            <p className="mt-0.5 text-sm text-white/75">
-              Deliver to {active.customer_name ?? "customer"} · {active.delivery_address}
-            </p>
-            <p className="mt-1.5 line-clamp-2 text-sm text-white/60">{active.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
+        <Card className="space-y-4 bg-orange-500/[0.07] ring-orange-500/30">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-orange-400">Active delivery {orderRef(active.id)}</p>
+            {active.picked_up_at && <span className="text-xs text-white/45">Picked up {timeAgo(active.picked_up_at)}</span>}
           </div>
 
+          <ol className="space-y-3">
+            <li className="flex gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-500/15 text-violet-300">
+                <Icon name="store" className="h-4 w-4" />
+              </span>
+              <div className="min-w-0 flex-1 space-y-2">
+                <div>
+                  <p className="text-xs text-white/45">Collect from</p>
+                  <p className="font-semibold text-white">{active.restaurant_name}</p>
+                  {active.pickup_address && <p className="text-sm text-white/60">{active.pickup_address}</p>}
+                  <p className="mt-1 line-clamp-2 text-sm text-white/60">{itemSummary(active)}</p>
+                </div>
+                <ContactLinks phone={active.restaurant_phone} phoneLabel="Call restaurant" lat={active.pickup_lat} lng={active.pickup_lng} />
+              </div>
+            </li>
+            <li className="flex gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-500/15 text-green-300">
+                <Icon name="pin" className="h-4 w-4" />
+              </span>
+              <div className="min-w-0 flex-1 space-y-2">
+                <div>
+                  <p className="text-xs text-white/45">Deliver to</p>
+                  <p className="font-semibold text-white">{active.customer_name}</p>
+                  <p className="text-sm text-white/60">{active.delivery_address}</p>
+                  {active.notes && (
+                    <p className="mt-1.5 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-200">Note: {active.notes}</p>
+                  )}
+                </div>
+                <ContactLinks phone={active.customer_phone} phoneLabel="Call customer" lat={active.delivery_lat} lng={active.delivery_lng} />
+              </div>
+            </li>
+          </ol>
+
           <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-xl bg-neutral-900 p-3 ring-1 ring-orange-500/30">
+            <div className="rounded-xl bg-neutral-950/60 p-3 ring-1 ring-orange-500/20">
               <p className="text-[11px] font-semibold uppercase text-white/50">Collect in cash</p>
               <p className="mt-0.5 font-bold text-white">{money(active.total_usd)}</p>
               <p className="text-xs text-white/50">{ssp(active.total_ssp)}</p>
             </div>
-            <div className="rounded-xl bg-neutral-900 p-3 ring-1 ring-orange-500/30">
+            <div className="rounded-xl bg-neutral-950/60 p-3 ring-1 ring-orange-500/20">
               <p className="text-[11px] font-semibold uppercase text-white/50">Your earnings</p>
               <p className="mt-0.5 font-bold text-green-400">{money(active.rider_earnings_usd)}</p>
               <p className="text-xs text-white/50">{ssp(active.rider_earnings_ssp)}</p>
@@ -220,7 +233,7 @@ export function DeliveriesTab({ token, toast }: { token: string; toast: ToastFn 
           )}
 
           {confirmingId === active.id ? (
-            <div className="space-y-2 rounded-xl bg-neutral-900 p-3 ring-1 ring-orange-500/30">
+            <div className="space-y-2 rounded-xl bg-neutral-950/60 p-3 ring-1 ring-orange-500/20">
               <p className="text-sm font-semibold text-white">Confirm you collected {money(active.total_usd)} in cash?</p>
               <p className="text-xs text-white/50">Your earnings are credited to your wallet once confirmed.</p>
               <div className="flex gap-2">
@@ -257,12 +270,24 @@ export function DeliveriesTab({ token, toast }: { token: string; toast: ToastFn 
           ) : ready.length === 0 ? (
             <Empty icon="bike" title="No orders ready nearby" text="New ready orders will appear here automatically." />
           ) : (
-            ready.map((o) => (
+            sortByDistance(ready, position).map(({ order: o, toPickupKm, tripKm }) => (
               <Card key={o.id} className="space-y-3">
                 <div>
-                  <p className="font-bold text-white">{o.restaurant_name}</p>
-                  <p className="mt-0.5 text-sm text-white/60">→ {o.delivery_address}</p>
-                  <p className="mt-1 line-clamp-2 text-xs text-white/50">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="font-bold text-white">{o.restaurant_name}</p>
+                    {o.ready_at && <span className="shrink-0 text-xs text-white/45">Ready {timeAgo(o.ready_at)}</span>}
+                  </div>
+                  {o.pickup_address && <p className="mt-0.5 text-sm text-white/50">From {o.pickup_address}</p>}
+                  <p className="mt-0.5 text-sm text-white/70">To {o.delivery_address}</p>
+                  <p className="mt-1 line-clamp-2 text-xs text-white/45">{itemSummary(o)}</p>
+                  {(toPickupKm !== null || tripKm !== null) && (
+                    <div className="mt-2 flex flex-wrap gap-2 text-xs">
+                      {toPickupKm !== null && (
+                        <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-white/70">{toPickupKm.toFixed(1)} km to pickup</span>
+                      )}
+                      {tripKm !== null && <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-white/70">{tripKm.toFixed(1)} km trip</span>}
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-semibold text-green-400">
@@ -286,4 +311,20 @@ export function DeliveriesTab({ token, toast }: { token: string; toast: ToastFn 
 
     </div>
   );
+}
+
+/** Ready orders with distances, nearest pickup first once the rider's position is known. */
+function sortByDistance(orders: Order[], position: Point | null) {
+  return orders
+    .map((order) => {
+      const hasPickup = order.pickup_lat !== null && order.pickup_lng !== null;
+      const hasDrop = order.delivery_lat !== null && order.delivery_lng !== null;
+      const pickup = hasPickup ? { lat: order.pickup_lat!, lng: order.pickup_lng! } : null;
+      return {
+        order,
+        toPickupKm: position && pickup ? distanceKm(position, pickup) : null,
+        tripKm: pickup && hasDrop ? distanceKm(pickup, { lat: order.delivery_lat!, lng: order.delivery_lng! }) : null,
+      };
+    })
+    .sort((a, b) => (a.toPickupKm ?? Infinity) - (b.toPickupKm ?? Infinity));
 }

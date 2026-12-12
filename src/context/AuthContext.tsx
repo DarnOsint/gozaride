@@ -39,6 +39,8 @@ type AuthContextValue = AuthState & {
     restaurant_name?: string;
   }) => Promise<User>;
   signOut: () => void;
+  /** Replace the stored user (and token, after a password change) without signing in again. */
+  updateSession: (user: User, token?: string) => void;
 };
 
 const STORAGE_KEY = "gozaride.session";
@@ -136,9 +138,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ user: null, token: null, ready: true });
   }, []);
 
+  const updateSession = useCallback(
+    (user: User, token?: string) => {
+      const next = token ?? state.token;
+      if (next) persist(next, user);
+    },
+    [persist, state.token],
+  );
+
   const value = useMemo(
-    () => ({ ...state, signIn, signUp, signOut }),
-    [state, signIn, signUp, signOut],
+    () => ({ ...state, signIn, signUp, signOut, updateSession }),
+    [state, signIn, signUp, signOut, updateSession],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

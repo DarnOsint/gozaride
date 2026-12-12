@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 
 export type MapMarker = {
@@ -17,13 +17,13 @@ type Props = {
   /** When set, clicking the map calls this with the clicked coordinates. */
   onPick?: (p: { lat: number; lng: number }) => void;
   className?: string;
-  /** Follow the first marker (used for live tracking). */
+  /** Keep the rider marker (or the first marker) in view, for live tracking. */
   follow?: boolean;
 };
 
 const COLORS: Record<NonNullable<MapMarker["kind"]>, string> = {
   pickup: "#ea580c",
-  destination: "#111827",
+  destination: "#84cc16",
   rider: "#2563eb",
   user: "#16a34a",
   restaurant: "#7c3aed",
@@ -45,6 +45,8 @@ export function MapView({ center, zoom = 13, markers = [], onPick, className, fo
   const layerRef = useRef<import("leaflet").LayerGroup | null>(null);
   const leafletRef = useRef<typeof import("leaflet") | null>(null);
   const onPickRef = useRef(onPick);
+  // Leaflet loads asynchronously; effects that draw on the map wait for this.
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     onPickRef.current = onPick;
   }, [onPick]);
@@ -72,6 +74,7 @@ export function MapView({ center, zoom = 13, markers = [], onPick, className, fo
         onPickRef.current?.({ lat: e.latlng.lat, lng: e.latlng.lng });
       });
       mapRef.current = map;
+      setReady(true);
       // Ensure proper sizing after mount.
       setTimeout(() => map.invalidateSize(), 50);
     })();
@@ -104,7 +107,7 @@ export function MapView({ center, zoom = 13, markers = [], onPick, className, fo
       if (m.label) marker.bindTooltip(m.label, { direction: "top", offset: [0, -16] });
       marker.addTo(layer);
     }
-  }, [markers]);
+  }, [markers, ready]);
 
   // Recenter when center changes (and when following).
   useEffect(() => {
@@ -113,12 +116,12 @@ export function MapView({ center, zoom = 13, markers = [], onPick, className, fo
     map.setView([center.lat, center.lng], map.getZoom(), { animate: true });
   }, [center.lat, center.lng]);
 
+  // Keep the moving rider in view; fall back to the first marker.
   useEffect(() => {
-    if (follow && markers.length > 0) {
-      const m = markers[0];
-      mapRef.current?.panTo([m.lat, m.lng], { animate: true });
-    }
-  }, [follow, markers]);
+    if (!follow || markers.length === 0) return;
+    const m = markers.find((x) => x.kind === "rider") ?? markers[0];
+    mapRef.current?.panTo([m.lat, m.lng], { animate: true });
+  }, [follow, markers, ready]);
 
   return <div ref={containerRef} className={className ?? "h-64 w-full rounded-xl"} />;
 }

@@ -8,11 +8,14 @@ import { AlertsTab } from "@/components/app/AlertsTab";
 import { ProfileTab } from "@/components/app/ProfileTab";
 import { useToast } from "@/components/app/Toast";
 import { useUnreadCount } from "@/components/app/useUnreadCount";
+import { useHashTab } from "@/components/app/useHashTab";
 import { Icon } from "@/components/ui/Icon";
 import { OrderFoodTab } from "@/components/customer/OrderFoodTab";
 import { MyOrdersTab } from "@/components/customer/MyOrdersTab";
+import { saveCart } from "@/components/customer/cart";
 
-type Tab = "food" | "orders" | "alerts" | "profile";
+const TABS = ["food", "orders", "alerts", "profile"] as const;
+type Tab = (typeof TABS)[number];
 
 const TITLES: Record<Tab, string> = {
   food: "Order food",
@@ -22,7 +25,8 @@ const TITLES: Record<Tab, string> = {
 };
 
 function CustomerApp({ token, user }: { token: string; user: User }) {
-  const [tab, setTab] = useState<Tab>("food");
+  const [tab, setTab] = useHashTab(TABS, "food");
+  const [focusOrder, setFocusOrder] = useState<string | null>(null);
   const { toast, node } = useToast();
   const { unread, refresh } = useUnreadCount(token);
 
@@ -35,9 +39,42 @@ function CustomerApp({ token, user }: { token: string; user: User }) {
 
   return (
     <AppShell title={TITLES[tab]} tabs={tabs} active={tab} onChange={setTab} toast={node}>
-      {tab === "food" && <OrderFoodTab token={token} toast={toast} onOrderPlaced={() => setTab("orders")} />}
-      {tab === "orders" && <MyOrdersTab token={token} toast={toast} />}
-      {tab === "alerts" && <AlertsTab token={token} onRead={refresh} />}
+      {tab === "food" && (
+        <OrderFoodTab
+          token={token}
+          toast={toast}
+          onOrderPlaced={(orderId) => {
+            setFocusOrder(orderId);
+            setTab("orders");
+          }}
+        />
+      )}
+      {tab === "orders" && (
+        <MyOrdersTab
+          token={token}
+          toast={toast}
+          focusOrderId={focusOrder}
+          onFocusHandled={() => setFocusOrder(null)}
+          onReorder={(order) => {
+            // Hand the old order's items to Order food as a cart in progress.
+            saveCart({
+              restaurantId: order.restaurant_id,
+              items: Object.fromEntries(order.items.map((line) => [line.menu_item_id, line.quantity])),
+            });
+            setTab("food");
+          }}
+        />
+      )}
+      {tab === "alerts" && (
+        <AlertsTab
+          token={token}
+          onRead={refresh}
+          onOpenOrder={(orderId) => {
+            setFocusOrder(orderId);
+            setTab("orders");
+          }}
+        />
+      )}
       {tab === "profile" && <ProfileTab token={token} user={user} toast={toast} />}
     </AppShell>
   );

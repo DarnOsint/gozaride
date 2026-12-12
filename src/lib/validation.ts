@@ -124,3 +124,15 @@ export const pushSubscribeSchema = z.object({
     auth: z.string().min(1).max(500),
   }),
 });
+
+export const profileUpdateSchema = z.object({
+  full_name: z.string().trim().min(2).max(100),
+  // Empty string clears the phone; omit to leave it unchanged.
+  phone: z.union([optionalPhone, z.literal("")]),
+  default_currency: z.enum(["usd", "ssp"]),
+});
+
+export const changePasswordSchema = z.object({
+  current_password: z.string().min(1).max(200),
+  new_password: z.string().min(8).max(200),
+});

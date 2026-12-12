@@ -19,9 +19,13 @@ select option {
   color: #fff;
 }
 
-/* OpenStreetMap only serves light tiles, so invert them into a dark basemap. */
-.leaflet-container {
+/* OpenStreetMap only serves light tiles, so invert them into a dark basemap.
+   The doubled class outranks leaflet.css, which loads after this file. */
+.leaflet-container.leaflet-container {
   background: #0a0a0a;
+  /* Contain Leaflet's high pane z-indexes so maps never cover fixed bars and sheets. */
+  z-index: 0;
+  isolation: isolate;
 }
 .leaflet-tile-pane {
   filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6);

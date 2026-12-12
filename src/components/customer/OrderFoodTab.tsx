@@ -6,7 +6,8 @@ import { Icon } from "@/components/ui/Icon";
 import { api, money, ssp } from "@/lib/client";
 import { deliveryFeeUsd, distanceKm } from "@/lib/orderTransitions";
 import type { ToastFn } from "@/components/app/Toast";
-import { BTN, Card, Empty, ErrorNote, INPUT, Spinner, errorText } from "@/components/app/ui";
+import { BTN, Card, Empty, ErrorNote, INPUT, SearchInput, Segments, Spinner, errorText } from "@/components/app/ui";
+import { loadCart, saveCart } from "./cart";
 
 // Juba, South Sudan: default map centre.
 const JUBA = { lat: 4.8594, lng: 31.5713 };
@@ -28,6 +29,7 @@ type MenuItem = {
   price_usd: number;
   price_ssp: number;
   category: string;
+  image_url: string | null;
   stock_quantity: number;
 };
 
@@ -60,6 +62,21 @@ export function OrderFoodTab({
   const [picking, setPicking] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<"all" | "open">("all");
+
+  // Reopen a cart left in progress (or prepared by "Reorder" on My orders).
+  useEffect(() => {
+    const saved = loadCart();
+    if (saved) openRestaurant(saved.restaurantId, saved.items);
+    // Runs once on mount; openRestaurant is stable for this purpose.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!detail) return;
+    saveCart(Object.keys(cart).length ? { restaurantId: detail.restaurant.id, items: cart } : null);
+  }, [cart, detail]);
 
   useEffect(() => {
     api<{ restaurants: Restaurant[] }>("/api/restaurants", { token })
@@ -70,13 +87,27 @@ export function OrderFoodTab({
       .catch(() => setRate(null));
   }, [token]);
 
-  async function openRestaurant(id: string) {
+  async function openRestaurant(id: string, initial: Record<string, number> = {}) {
     setOpening(id);
     try {
       const data = await api<Detail>(`/api/restaurants/${id}`, { token });
+      // Keep only items that are still on the menu, capped at current stock.
+      const restored: Record<string, number> = {};
+      for (const item of data.menu_items) {
+        const qty = Math.min(initial[item.id] ?? 0, item.stock_quantity, 100);
+        if (qty > 0) restored[item.id] = qty;
+      }
       setDetail(data);
-      setCart({});
+      setCart(restored);
+      const dropped = Object.keys(initial).length - Object.keys(restored).length;
+      const reduced = Object.keys(restored).some((id) => restored[id] < initial[id]);
+      if (dropped > 0) {
+        toast(`${dropped} item${dropped === 1 ? " is" : "s are"} no longer available and ${dropped === 1 ? "was" : "were"} left out`, "error");
+      } else if (reduced) {
+        toast("Some quantities were lowered to what the restaurant has in stock", "error");
+      }
     } catch (e) {
+      saveCart(null);
       toast(errorText(e), "error");
     } finally {
       setOpening(null);
@@ -143,6 +174,7 @@ export function OrderFoodTab({
         },
       });
       setCart({});
+      saveCart(null);
       setDetail(null);
       setCheckout(false);
       setAddress("");
@@ -294,18 +326,43 @@ export function OrderFoodTab({
           <p className="rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-300">This restaurant is closed right now.</p>
         )}
 
+        {groups.size > 1 && (
+          <nav aria-label="Menu sections" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+            {[...groups.keys()].map((category) => (
+              <a
+                key={category}
+                href={`#menu-${category}`}
+                className="shrink-0 rounded-full bg-white/[0.06] px-3.5 py-2 text-sm font-semibold capitalize text-white/75 ring-1 ring-white/10 hover:bg-white/10"
+              >
+                {category}
+              </a>
+            ))}
+          </nav>
+        )}
+
         {detail.menu_items.length === 0 ? (
           <Empty icon="menu" title="No menu items yet" text="This restaurant has not published a menu." />
         ) : (
           [...groups.entries()].map(([category, items]) => (
-            <section key={category} className="space-y-2">
+            <section key={category} id={`menu-${category}`} className="scroll-mt-20 space-y-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-white/50">{category}</h3>
               {items.map((item) => {
                 const qty = cart[item.id] ?? 0;
                 const canAdd = detail.restaurant.is_open && qty < item.stock_quantity && qty < 100;
                 return (
-                  <div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl bg-neutral-900 p-4 ring-1 ring-white/10">
-                    <div className="min-w-0">
+                  <div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl bg-white/[0.04] p-3 ring-1 ring-white/10">
+                    {item.image_url && (
+                      // Restaurant-supplied URLs from any host, so next/image's allowlist does not apply.
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={item.image_url}
+                        alt=""
+                        loading="lazy"
+                        className="h-16 w-16 shrink-0 rounded-xl bg-white/5 object-cover"
+                        onError={(e) => (e.currentTarget.style.display = "none")}
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
                       <p className="font-semibold text-white">{item.name}</p>
                       {item.description && <p className="mt-0.5 line-clamp-2 text-xs text-white/50">{item.description}</p>}
                       <p className="mt-1 text-sm">
@@ -370,19 +427,42 @@ export function OrderFoodTab({
     return <Empty icon="store" title="No restaurants yet" text="Restaurants will appear here as soon as they join Gozaride." />;
   }
 
+  const term = search.trim().toLowerCase();
+  const shown = restaurants
+    .filter((r) => filter === "all" || r.is_open)
+    .filter((r) => !term || r.restaurant_name.toLowerCase().includes(term) || (r.address ?? "").toLowerCase().includes(term))
+    .sort((x, y) => Number(y.is_open) - Number(x.is_open) || y.rating_avg - x.rating_avg);
+  const openCount = restaurants.filter((r) => r.is_open).length;
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {rate === null && (
         <ErrorNote message="Ordering is paused until an admin sets today's exchange rate." />
       )}
-      <p className="text-sm text-white/50">Restaurants near you · pay cash on delivery</p>
-      {restaurants.map((r) => (
+      <div>
+        <p className="font-display text-2xl font-bold tracking-tight text-white">What are you craving?</p>
+        <p className="mt-1 text-sm text-white/50">Order from local kitchens and pay cash on delivery.</p>
+      </div>
+      <SearchInput value={search} onChange={setSearch} placeholder="Search restaurants or areas" />
+      <Segments
+        label="Filter restaurants"
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { id: "all", label: "All", count: restaurants.length },
+          { id: "open", label: "Open now", count: openCount },
+        ]}
+      />
+      {shown.length === 0 && (
+        <Empty icon="store" title="No matches" text={term ? `Nothing matches "${search.trim()}".` : "No restaurants are open right now."} />
+      )}
+      {shown.map((r) => (
         <button
           key={r.id}
           type="button"
           onClick={() => openRestaurant(r.id)}
           disabled={opening !== null}
-          className="flex w-full items-center gap-3.5 rounded-2xl bg-neutral-900 p-4 text-left ring-1 ring-white/10 transition active:scale-[0.99] disabled:opacity-60"
+          className="flex w-full items-center gap-3.5 rounded-2xl bg-white/[0.04] p-4 text-left ring-1 ring-white/10 transition hover:bg-white/[0.06] active:scale-[0.99] disabled:opacity-60"
         >
           <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-orange-500/10 text-orange-400">
             <Icon name="store" className="h-7 w-7" />

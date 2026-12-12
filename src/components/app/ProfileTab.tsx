@@ -7,6 +7,7 @@ import { appUrl } from "@/lib/appUrl";
 import { Icon } from "@/components/ui/Icon";
 import type { ToastFn } from "./Toast";
 import { BTN, INPUT, Card, Row, Section, Stat, errorText, initials } from "./ui";
+import { ChangePasswordSheet, EditProfileSheet } from "./AccountSheets";
 
 type Wallet = { usd_balance: number; ssp_balance: number };
 type Tx = { id: string; type: string; status: string; amount_usd: number; amount_ssp: number; created_at: string };
@@ -39,7 +40,7 @@ const REASON_LABEL: Record<string, string> = {
 
 export function ProfileTab({
   token,
-  user,
+  user: initialUser,
   toast,
   extra,
 }: {
@@ -48,7 +49,10 @@ export function ProfileTab({
   toast: ToastFn;
   extra?: ReactNode;
 }) {
-  const { signOut } = useAuth();
+  const { signOut, user: sessionUser } = useAuth();
+  // The session copy reflects profile edits made in this tab.
+  const user = sessionUser ?? initialUser;
+  const [sheet, setSheet] = useState<"edit" | "password" | null>(null);
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [txs, setTxs] = useState<Tx[]>([]);
   const [rate, setRate] = useState<number | null>(null);
@@ -142,6 +146,9 @@ export function ProfileTab({
             {roleLabel}
           </span>
         </div>
+        <button type="button" onClick={() => setSheet("edit")} className={BTN.small + " shrink-0 self-start bg-white/[0.07] text-white hover:bg-white/15"}>
+          Edit
+        </button>
       </Card>
 
       {extra}
@@ -310,8 +317,21 @@ export function ProfileTab({
           <Row label="Email" value={user.email ?? "Not set"} />
           <Row label="Phone" value={user.phone ?? "Not set"} />
           <Row label="Preferred currency" value={user.default_currency.toUpperCase()} />
+          <div className="grid grid-cols-2 gap-2 border-t border-white/5 pt-3">
+            <button type="button" onClick={() => setSheet("edit")} className={BTN.secondary + " !py-2.5"}>
+              <Icon name="user" className="h-4 w-4" />
+              Edit profile
+            </button>
+            <button type="button" onClick={() => setSheet("password")} className={BTN.secondary + " !py-2.5"}>
+              <Icon name="lock" className="h-4 w-4" />
+              Password
+            </button>
+          </div>
         </Card>
       </Section>
+
+      {sheet === "edit" && <EditProfileSheet token={token} user={user} toast={toast} onClose={() => setSheet(null)} />}
+      {sheet === "password" && <ChangePasswordSheet token={token} toast={toast} onClose={() => setSheet(null)} />}
 
       <button type="button" onClick={() => signOut()} className={`${BTN.danger} w-full`}>
         <Icon name="logout" className="h-4 w-4" />

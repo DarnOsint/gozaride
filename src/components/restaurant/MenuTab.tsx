@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, money, ssp } from "@/lib/client";
 import type { ToastFn } from "@/components/app/Toast";
-import { BTN, Card, Empty, ErrorNote, INPUT, Sheet, Spinner, errorText } from "@/components/app/ui";
+import { BTN, Card, Empty, ErrorNote, INPUT, SearchInput, Segments, Sheet, Spinner, errorText } from "@/components/app/ui";
+import { Icon } from "@/components/ui/Icon";
 
 type MenuItem = {
   id: string;
@@ -39,11 +40,15 @@ const EMPTY: ItemForm = {
   is_active: true,
 };
 
+type Filter = "all" | "visible" | "hidden" | "soldout";
+
 export function MenuTab({ token, toast }: { token: string; toast: ToastFn }) {
   const [items, setItems] = useState<MenuItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<MenuItem | "new" | null>(null);
-  const [confirmingHide, setConfirmingHide] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
 
   const load = useCallback(async () => {
     try {
@@ -59,78 +64,161 @@ export function MenuTab({ token, toast }: { token: string; toast: ToastFn }) {
     load();
   }, [load]);
 
-  async function hide(item: MenuItem) {
+  /** Save one field change without opening the editor. */
+  async function quickUpdate(item: MenuItem, patch: Partial<Pick<MenuItem, "stock_quantity" | "is_active">>, message: string) {
+    setBusy(item.id);
     try {
-      await api(`/api/restaurant/menu/${item.id}`, { token, method: "DELETE" });
-      setConfirmingHide(null);
-      toast(`"${item.name}" is hidden from customers`);
+      await api(`/api/restaurant/menu/${item.id}`, {
+        token,
+        method: "PUT",
+        body: {
+          name: item.name,
+          description: item.description ?? undefined,
+          price_usd: item.price_usd,
+          category: item.category,
+          image_url: item.image_url ?? undefined,
+          stock_quantity: item.stock_quantity,
+          is_active: item.is_active,
+          ...patch,
+        },
+      });
+      toast(message);
       await load();
     } catch (e) {
       toast(errorText(e), "error");
+    } finally {
+      setBusy(null);
     }
   }
 
   if (error && !items) return <ErrorNote message={error} />;
   if (!items) return <Spinner label="Loading menu" />;
 
+  const term = search.trim().toLowerCase();
+  const matches = (item: MenuItem) =>
+    filter === "all" ||
+    (filter === "visible" && item.is_active) ||
+    (filter === "hidden" && !item.is_active) ||
+    (filter === "soldout" && item.is_active && item.stock_quantity === 0);
+  const shown = items.filter((item) => matches(item) && (!term || item.name.toLowerCase().includes(term)));
+  const soldOut = items.filter((i) => i.is_active && i.stock_quantity === 0).length;
+
   return (
     <div className="space-y-4">
       <button type="button" onClick={() => setEditing("new")} className={`${BTN.primary} w-full`}>
-        + Add menu item
+        <Icon name="plus" className="h-4 w-4" />
+        Add menu item
       </button>
 
       {items.length === 0 ? (
         <Empty icon="menu" title="No menu items yet" text="Add your first dish so customers can order it." />
       ) : (
-        <ul className="space-y-3">
-          {items.map((item) => (
-            <li key={item.id}>
-              <Card className="space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-2 font-semibold text-white">
-                      <span className="truncate">{item.name}</span>
-                      <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-[11px] font-medium text-white/60">{item.category}</span>
-                      {!item.is_active && <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-400">Hidden</span>}
-                    </p>
-                    {item.description && <p className="mt-0.5 line-clamp-2 text-sm text-white/50">{item.description}</p>}
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="font-bold text-white">{money(item.price_usd)}</p>
-                    <p className="text-xs text-white/50">{ssp(item.price_ssp)}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 border-t border-white/5 pt-3">
-                  <span className={`text-sm ${item.stock_quantity === 0 ? "font-medium text-red-400" : "text-white/60"}`}>
-                    {item.stock_quantity === 0 ? "Sold out" : `${item.stock_quantity} in stock`}
-                  </span>
-                  {confirmingHide === item.id ? (
-                    <div className="flex gap-2">
-                      <button type="button" onClick={() => setConfirmingHide(null)} className={BTN.small + " text-white/75 hover:bg-white/[0.07]"}>
-                        Keep
-                      </button>
-                      <button type="button" onClick={() => hide(item)} className={BTN.small + " bg-red-600 text-white hover:bg-red-700"}>
-                        Hide item
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex gap-1">
-                      <button type="button" onClick={() => setEditing(item)} className={BTN.small + " text-orange-400 hover:bg-orange-500/10"}>
-                        Edit
-                      </button>
-                      {item.is_active && (
-                        <button type="button" onClick={() => setConfirmingHide(item.id)} className={BTN.small + " text-red-400 hover:bg-red-500/10"}>
-                          Hide
-                        </button>
+        <>
+          <SearchInput value={search} onChange={setSearch} placeholder="Search your menu" />
+          <Segments
+            label="Filter menu"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { id: "all", label: "All", count: items.length },
+              { id: "visible", label: "On menu", count: items.filter((i) => i.is_active).length },
+              { id: "soldout", label: "Sold out", count: soldOut },
+              { id: "hidden", label: "Hidden", count: items.filter((i) => !i.is_active).length },
+            ]}
+          />
+          {shown.length === 0 && <Empty icon="menu" title="No matching items" text="Try another search or filter." />}
+          <ul className="space-y-3">
+            {shown.map((item) => {
+              const working = busy === item.id;
+              return (
+                <li key={item.id}>
+                  <Card className={`space-y-3 ${item.is_active ? "" : "opacity-70"}`}>
+                    <div className="flex items-start gap-3">
+                      {item.image_url && (
+                        // Restaurant-supplied URLs from any host, so next/image's allowlist does not apply.
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={item.image_url}
+                          alt=""
+                          loading="lazy"
+                          className="h-14 w-14 shrink-0 rounded-xl bg-white/5 object-cover"
+                          onError={(e) => (e.currentTarget.style.display = "none")}
+                        />
                       )}
+                      <div className="min-w-0 flex-1">
+                        <p className="flex flex-wrap items-center gap-2 font-semibold text-white">
+                          <span className="truncate">{item.name}</span>
+                          <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-[11px] font-medium capitalize text-white/60">{item.category}</span>
+                          {!item.is_active && <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-400">Hidden</span>}
+                        </p>
+                        {item.description && <p className="mt-0.5 line-clamp-2 text-sm text-white/50">{item.description}</p>}
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="font-bold text-white">{money(item.price_usd)}</p>
+                        <p className="text-xs text-white/50">{ssp(item.price_ssp)}</p>
+                      </div>
                     </div>
-                  )}
-                </div>
-              </Card>
-            </li>
-          ))}
-        </ul>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-3">
+                      <span className={`text-sm ${item.stock_quantity === 0 ? "font-medium text-red-400" : "text-white/60"}`}>
+                        {item.stock_quantity === 0 ? "Sold out" : `${item.stock_quantity} in stock`}
+                      </span>
+                      <div className="flex flex-wrap gap-1">
+                        {item.is_active &&
+                          (item.stock_quantity === 0 ? (
+                            <button
+                              type="button"
+                              disabled={working}
+                              onClick={() => quickUpdate(item, { stock_quantity: 10 }, `"${item.name}" restocked with 10`)}
+                              className={BTN.small + " text-green-400 hover:bg-green-500/10"}
+                            >
+                              Restock 10
+                            </button>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                disabled={working}
+                                onClick={() => quickUpdate(item, { stock_quantity: item.stock_quantity + 10 }, `Added 10 "${item.name}"`)}
+                                className={BTN.small + " text-white/75 hover:bg-white/10"}
+                              >
+                                +10
+                              </button>
+                              <button
+                                type="button"
+                                disabled={working}
+                                onClick={() => quickUpdate(item, { stock_quantity: 0 }, `"${item.name}" marked sold out`)}
+                                className={BTN.small + " text-amber-300 hover:bg-amber-500/10"}
+                              >
+                                Sold out
+                              </button>
+                            </>
+                          ))}
+                        <button
+                          type="button"
+                          disabled={working}
+                          onClick={() =>
+                            quickUpdate(
+                              item,
+                              { is_active: !item.is_active },
+                              item.is_active ? `"${item.name}" hidden from customers` : `"${item.name}" is back on the menu`,
+                            )
+                          }
+                          className={BTN.small + (item.is_active ? " text-red-400 hover:bg-red-500/10" : " text-green-400 hover:bg-green-500/10")}
+                        >
+                          {item.is_active ? "Hide" : "Show"}
+                        </button>
+                        <button type="button" onClick={() => setEditing(item)} className={BTN.small + " text-orange-400 hover:bg-orange-500/10"}>
+                          Edit
+                        </button>
+                      </div>
+                    </div>
+                  </Card>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
 
       {editing && (
