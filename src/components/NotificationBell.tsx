@@ -60,7 +60,7 @@ export function NotificationBell() {
     <div className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="relative rounded-lg p-2 text-gray-700 hover:bg-gray-100"
+        className="relative rounded-lg p-2 text-white/75 hover:bg-white/[0.07]"
         aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`}
         aria-expanded={open}
       >
@@ -79,24 +79,24 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
-          <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
+        <div className="absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-white/10 bg-neutral-900 shadow-lg">
+          <div className="flex items-center justify-between border-b border-white/5 px-4 py-2.5">
             <span className="text-sm font-semibold">Notifications</span>
             {unread > 0 && (
-              <button onClick={markAllRead} className="text-xs font-medium text-orange-600 hover:underline">
+              <button onClick={markAllRead} className="text-xs font-medium text-orange-400 hover:underline">
                 Mark all read
               </button>
             )}
           </div>
           <ul className="max-h-80 overflow-y-auto overscroll-contain">
             {items.length === 0 && (
-              <li className="px-4 py-6 text-center text-sm text-gray-500">No notifications yet.</li>
+              <li className="px-4 py-6 text-center text-sm text-white/50">No notifications yet.</li>
             )}
             {items.map((n) => (
-              <li key={n.id} className={`border-b border-gray-50 px-4 py-3 ${n.read_at ? "" : "bg-orange-50/60"}`}>
+              <li key={n.id} className={`border-b border-white/5 px-4 py-3 ${n.read_at ? "" : "bg-orange-50/60"}`}>
                 <p className="break-words text-sm font-medium">{n.title}</p>
-                {n.body && <p className="mt-0.5 break-words text-xs text-gray-600">{n.body}</p>}
-                <p className="mt-1 text-[11px] text-gray-400">{new Date(n.created_at).toLocaleString()}</p>
+                {n.body && <p className="mt-0.5 break-words text-xs text-white/60">{n.body}</p>}
+                <p className="mt-1 text-[11px] text-white/35">{new Date(n.created_at).toLocaleString()}</p>
               </li>
             ))}
           </ul>

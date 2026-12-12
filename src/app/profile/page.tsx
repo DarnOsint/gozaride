@@ -23,10 +23,10 @@ const TX_LABEL: Record<string, string> = {
 };
 
 const STATUS_TONE: Record<string, string> = {
-  completed: "bg-green-50 text-green-700",
-  pending: "bg-yellow-50 text-yellow-800",
-  failed: "bg-red-50 text-red-700",
-  rejected: "bg-red-50 text-red-700",
+  completed: "bg-green-500/10 text-green-400",
+  pending: "bg-yellow-500/10 text-yellow-300",
+  failed: "bg-red-500/10 text-red-400",
+  rejected: "bg-red-500/10 text-red-400",
 };
 
 function ProfileDashboard({ token }: { token: string }) {
@@ -97,60 +97,60 @@ function ProfileDashboard({ token }: { token: string }) {
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
       <header>
-        <h1 className="text-2xl font-bold">Profile</h1>
-        <p className="mt-1 text-sm text-gray-600">
+        <h1 className="font-display tracking-tight text-2xl font-bold">Profile</h1>
+        <p className="mt-1 text-sm text-white/60">
           Signed in as {user?.full_name} · <span className="capitalize">{user?.role}</span>
         </p>
       </header>
 
-      {notice && <p role="status" className="rounded-lg bg-green-50 px-4 py-2 text-sm text-green-800">{notice}</p>}
-      {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}
+      {notice && <p role="status" className="rounded-lg bg-green-500/10 px-4 py-2 text-sm text-green-300">{notice}</p>}
+      {error && <p role="alert" className="rounded-lg bg-red-500/10 px-4 py-2 text-sm text-red-400">{error}</p>}
 
-      <section className="rounded-2xl bg-white p-6 ring-1 ring-gray-200">
-        <h2 className="text-lg font-bold">Account</h2>
+      <section className="rounded-2xl bg-white/[0.04] p-6 ring-1 ring-white/10">
+        <h2 className="font-display tracking-tight text-lg font-bold">Account</h2>
         <dl className="mt-4 grid gap-4 md:grid-cols-2">
           <div>
-            <dt className="text-sm text-gray-500">Name</dt>
+            <dt className="text-sm text-white/50">Name</dt>
             <dd className="font-medium">{user?.full_name}</dd>
           </div>
           <div>
-            <dt className="text-sm text-gray-500">Email</dt>
+            <dt className="text-sm text-white/50">Email</dt>
             <dd className="font-medium">{user?.email ?? "Not set"}</dd>
           </div>
           <div>
-            <dt className="text-sm text-gray-500">Phone</dt>
+            <dt className="text-sm text-white/50">Phone</dt>
             <dd className="font-medium">{user?.phone ?? "Not set"}</dd>
           </div>
           <div>
-            <dt className="text-sm text-gray-500">Role</dt>
+            <dt className="text-sm text-white/50">Role</dt>
             <dd className="font-medium capitalize">{user?.role}</dd>
           </div>
           <div>
-            <dt className="text-sm text-gray-500">Preferred currency</dt>
+            <dt className="text-sm text-white/50">Preferred currency</dt>
             <dd className="font-medium">{user?.default_currency?.toUpperCase() ?? "Not set"}</dd>
           </div>
         </dl>
       </section>
 
-      {!loaded && <div className="h-36 animate-pulse rounded-2xl bg-white ring-1 ring-gray-200" aria-hidden />}
+      {!loaded && <div className="h-36 animate-pulse rounded-2xl bg-white/[0.04] ring-1 ring-white/10" aria-hidden />}
 
       {loaded && wallet && (
-        <section className="rounded-2xl bg-white p-6 ring-1 ring-gray-200">
-          <h2 className="text-lg font-bold">Wallet</h2>
+        <section className="rounded-2xl bg-white/[0.04] p-6 ring-1 ring-white/10">
+          <h2 className="font-display tracking-tight text-lg font-bold">Wallet</h2>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <div className="rounded-xl bg-gray-50 p-4">
-              <p className="text-sm text-gray-500">USD balance</p>
+            <div className="rounded-xl bg-white/[0.04] p-4">
+              <p className="text-sm text-white/50">USD balance</p>
               <p className="text-2xl font-bold">{money(wallet.usd)}</p>
             </div>
-            <div className="rounded-xl bg-gray-50 p-4">
-              <p className="text-sm text-gray-500">SSP balance</p>
+            <div className="rounded-xl bg-white/[0.04] p-4">
+              <p className="text-sm text-white/50">SSP balance</p>
               <p className="text-2xl font-bold">{ssp(wallet.ssp)}</p>
             </div>
           </div>
           {wallet.usd > 0 && (
             <form onSubmit={convert} className="mt-4 flex flex-wrap items-end gap-3">
               <label className="block">
-                <span className="text-sm font-medium text-gray-700">Convert USD to SSP</span>
+                <span className="text-sm font-medium text-white/75">Convert USD to SSP</span>
                 <input
                   type="number"
                   min="0.01"
@@ -159,7 +159,7 @@ function ProfileDashboard({ token }: { token: string }) {
                   value={convertUsd}
                   onChange={(e) => setConvertUsd(e.target.value)}
                   placeholder="0.00"
-                  className="mt-1 w-44 rounded-xl border border-gray-300 px-3 py-2 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30"
+                  className="mt-1 w-44 rounded-xl border border-white/15 px-3 py-2 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30 bg-white/[0.04] text-white placeholder:text-white/35"
                 />
               </label>
               <button
@@ -169,15 +169,15 @@ function ProfileDashboard({ token }: { token: string }) {
               >
                 {busy ? "Converting…" : "Convert"}
               </button>
-              {preview !== null && <span className="pb-3 text-sm text-gray-500">≈ {ssp(preview)}</span>}
+              {preview !== null && <span className="pb-3 text-sm text-white/50">≈ {ssp(preview)}</span>}
             </form>
           )}
-          <p className="mt-4 text-sm text-gray-500">
+          <p className="mt-4 text-sm text-white/50">
             Cash from deliveries is recorded here when riders complete an order.
             {user?.role === "rider" && (
               <>
                 {" "}
-                <Link href="/rider" className="font-medium text-orange-600 hover:underline">Request a payout →</Link>
+                <Link href="/rider" className="font-medium text-orange-400 hover:underline">Request a payout →</Link>
               </>
             )}
           </p>
@@ -185,49 +185,49 @@ function ProfileDashboard({ token }: { token: string }) {
       )}
 
       {loaded && !wallet && (
-        <p className="rounded-2xl bg-white p-6 text-sm text-gray-500 ring-1 ring-gray-200">Wallet unavailable right now.</p>
+        <p className="rounded-2xl bg-white/[0.04] p-6 text-sm text-white/50 ring-1 ring-white/10">Wallet unavailable right now.</p>
       )}
 
-      <section className="rounded-2xl bg-white p-6 ring-1 ring-gray-200">
-        <h2 className="text-lg font-bold">Rewards</h2>
-        <Link href="/rewards" className="mt-3 block rounded-xl bg-gray-50 p-4 transition hover:ring-1 hover:ring-orange-300">
+      <section className="rounded-2xl bg-white/[0.04] p-6 ring-1 ring-white/10">
+        <h2 className="font-display tracking-tight text-lg font-bold">Rewards</h2>
+        <Link href="/rewards" className="mt-3 block rounded-xl bg-white/[0.04] p-4 transition hover:ring-1 hover:ring-orange-500/40">
           <p className="font-medium">Loyalty points &amp; referrals</p>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-white/50">
             Earn points on every order, redeem for wallet credit, and invite friends.
           </p>
         </Link>
       </section>
 
       <section>
-        <h2 className="text-lg font-bold">Quick links</h2>
+        <h2 className="font-display tracking-tight text-lg font-bold">Quick links</h2>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           {actions.map((a) => (
             <Link
               key={a.role}
               href={a.href}
-              className="rounded-xl bg-white p-4 ring-1 ring-gray-200 transition hover:ring-orange-300"
+              className="rounded-xl bg-white/[0.04] p-4 ring-1 ring-white/10 transition hover:ring-orange-500/40"
             >
               <p className="font-medium">{a.label}</p>
-              <p className="mt-1 text-sm text-gray-500">Open the {a.label.toLowerCase()} page</p>
+              <p className="mt-1 text-sm text-white/50">Open the {a.label.toLowerCase()} page</p>
             </Link>
           ))}
         </div>
       </section>
 
       <section>
-        <h2 className="text-lg font-bold">Recent transactions</h2>
+        <h2 className="font-display tracking-tight text-lg font-bold">Recent transactions</h2>
         <ul className="mt-3 space-y-2">
           {loaded && transactions.length === 0 && (
-            <li className="rounded-xl bg-white p-4 text-sm text-gray-500 ring-1 ring-gray-200">No transactions yet.</li>
+            <li className="rounded-xl bg-white/[0.04] p-4 text-sm text-white/50 ring-1 ring-white/10">No transactions yet.</li>
           )}
           {transactions.map((tx) => (
-            <li key={tx.id} className="flex items-center justify-between gap-3 rounded-xl bg-white p-4 ring-1 ring-gray-200">
+            <li key={tx.id} className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] p-4 ring-1 ring-white/10">
               <div>
                 <p className="font-medium">{TX_LABEL[tx.type] ?? tx.type}</p>
-                <p className="text-sm text-gray-500">{money(tx.amount_usd)} · {ssp(tx.amount_ssp)}</p>
-                <p className="text-xs text-gray-400">{new Date(tx.created_at).toLocaleString()}</p>
+                <p className="text-sm text-white/50">{money(tx.amount_usd)} · {ssp(tx.amount_ssp)}</p>
+                <p className="text-xs text-white/35">{new Date(tx.created_at).toLocaleString()}</p>
               </div>
-              <span className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ${STATUS_TONE[tx.status] ?? "bg-gray-100 text-gray-600"}`}>
+              <span className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ${STATUS_TONE[tx.status] ?? "bg-white/[0.07] text-white/60"}`}>
                 {tx.status}
               </span>
             </li>

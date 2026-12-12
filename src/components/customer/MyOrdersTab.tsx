@@ -84,7 +84,7 @@ export function MyOrdersTab({ token, toast }: { token: string; toast: ToastFn })
 
   return (
     <div className="space-y-3">
-      {hasActive && <p className="text-xs text-gray-500">Updates refresh automatically.</p>}
+      {hasActive && <p className="text-xs text-white/50">Updates refresh automatically.</p>}
       {orders.map((order) => {
         const isActive = ACTIVE.includes(order.status);
         const canTrack = order.status === "ready_for_pickup" || order.status === "out_for_delivery";
@@ -95,8 +95,8 @@ export function MyOrdersTab({ token, toast }: { token: string; toast: ToastFn })
           <Card key={order.id} className="space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate font-bold text-gray-900">{order.restaurant_name}</p>
-                <p className="mt-0.5 line-clamp-2 text-sm text-gray-500">
+                <p className="truncate font-bold text-white">{order.restaurant_name}</p>
+                <p className="mt-0.5 line-clamp-2 text-sm text-white/50">
                   {order.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
                 </p>
               </div>
@@ -108,15 +108,15 @@ export function MyOrdersTab({ token, toast }: { token: string; toast: ToastFn })
                 {PROGRESS.map((step, i) => (
                   <span
                     key={step}
-                    className={`h-1.5 flex-1 rounded-full ${i <= stepIndex ? "bg-orange-500" : "bg-gray-200"}`}
+                    className={`h-1.5 flex-1 rounded-full ${i <= stepIndex ? "bg-orange-500" : "bg-white/10"}`}
                   />
                 ))}
               </div>
             )}
 
             <div className="flex items-baseline justify-between gap-3">
-              <span className="font-bold text-gray-900">{money(order.total_usd)}</span>
-              <span className="text-right text-xs text-gray-500">
+              <span className="font-bold text-white">{money(order.total_usd)}</span>
+              <span className="text-right text-xs text-white/50">
                 {ssp(order.total_ssp)} · cash on delivery
                 <br />
                 {new Date(order.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
@@ -124,7 +124,7 @@ export function MyOrdersTab({ token, toast }: { token: string; toast: ToastFn })
             </div>
 
             {(canTrack || canRate || CANCELLABLE.includes(order.status)) && (
-              <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-3">
+              <div className="flex flex-wrap gap-2 border-t border-white/5 pt-3">
                 {canTrack && (
                   <button
                     type="button"
@@ -147,10 +147,10 @@ export function MyOrdersTab({ token, toast }: { token: string; toast: ToastFn })
                 )}
                 {CANCELLABLE.includes(order.status) &&
                   (confirming === order.id ? (
-                    <div className="flex w-full items-center justify-between gap-2 rounded-xl bg-red-50 px-3 py-2">
-                      <span className="text-xs font-medium text-red-800">Cancel this order?</span>
+                    <div className="flex w-full items-center justify-between gap-2 rounded-xl bg-red-500/10 px-3 py-2">
+                      <span className="text-xs font-medium text-red-300">Cancel this order?</span>
                       <div className="flex gap-2">
-                        <button type="button" onClick={() => setConfirming(null)} className={BTN.small + " text-gray-700 hover:bg-white"}>
+                        <button type="button" onClick={() => setConfirming(null)} className={BTN.small + " text-white/75 hover:bg-white/10"}>
                           Keep
                         </button>
                         <button type="button" onClick={() => cancel(order)} className={BTN.small + " bg-red-600 text-white hover:bg-red-700"}>
@@ -159,7 +159,7 @@ export function MyOrdersTab({ token, toast }: { token: string; toast: ToastFn })
                       </div>
                     </div>
                   ) : (
-                    <button type="button" onClick={() => setConfirming(order.id)} className={BTN.small + " text-red-700 hover:bg-red-50"}>
+                    <button type="button" onClick={() => setConfirming(order.id)} className={BTN.small + " text-red-400 hover:bg-red-500/10"}>
                       Cancel order
                     </button>
                   ))}
@@ -167,7 +167,7 @@ export function MyOrdersTab({ token, toast }: { token: string; toast: ToastFn })
             )}
 
             {isActive && !canTrack && order.status !== "pending" && (
-              <p className="text-xs text-gray-500">The restaurant is preparing your order. Tracking starts when a rider picks it up.</p>
+              <p className="text-xs text-white/50">The restaurant is preparing your order. Tracking starts when a rider picks it up.</p>
             )}
 
             {tracking === order.id && <LiveTrack orderId={order.id} token={token} />}
@@ -206,7 +206,7 @@ function LiveTrack({ orderId, token }: { orderId: string; token: string }) {
     };
   }, [orderId, token]);
 
-  if (!track) return <p className="text-sm text-gray-500">Loading live map…</p>;
+  if (!track) return <p className="text-sm text-white/50">Loading live map…</p>;
 
   const markers: MapMarker[] = [
     { lat: track.origin.lat, lng: track.origin.lng, kind: "restaurant", label: track.origin.name ?? "Restaurant" },
@@ -226,10 +226,10 @@ function LiveTrack({ orderId, token }: { orderId: string; token: string }) {
 
   return (
     <div className="space-y-2">
-      <div className="overflow-hidden rounded-2xl ring-1 ring-gray-200">
+      <div className="overflow-hidden rounded-2xl ring-1 ring-white/10">
         <MapView center={center} zoom={14} markers={markers} follow={!!track.rider_location} className="h-56 w-full" />
       </div>
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-white/50">
         {track.rider_location
           ? `${track.rider_name ?? "Your rider"} last seen ${new Date(track.rider_location.recorded_at).toLocaleTimeString()}`
           : "Waiting for a rider to share their location…"}
@@ -265,22 +265,22 @@ function RateOrder({ order, token, toast, onDone }: { order: Order; token: strin
   }
 
   return (
-    <div className="space-y-4 rounded-2xl bg-gray-50 p-4">
+    <div className="space-y-4 rounded-2xl bg-white/[0.04] p-4">
       {order.rider_name && <StarRow label={`Rider · ${order.rider_name}`} value={riderStars} onChange={setRiderStars} />}
       <StarRow label={`Food · ${order.restaurant_name}`} value={foodStars} onChange={setFoodStars} />
       <div>
-        <label htmlFor={`tip-${order.id}`} className="mb-1.5 block text-sm font-medium text-gray-700">
+        <label htmlFor={`tip-${order.id}`} className="mb-1.5 block text-sm font-medium text-white/75">
           Tip for the rider (USD)
         </label>
         <div className="relative">
-          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-gray-500">$</span>
+          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-white/50">$</span>
           <input
             id={`tip-${order.id}`}
             inputMode="decimal"
             value={tip}
             onChange={(e) => setTip(e.target.value)}
             placeholder="0.00"
-            className="w-full rounded-xl border border-gray-300 bg-white py-2.5 pl-7 pr-3.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/15"
+            className="w-full rounded-xl border border-white/15 bg-neutral-900 py-2.5 pl-7 pr-3.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-4 focus:ring-orange-500/15"
           />
         </div>
       </div>
@@ -294,7 +294,7 @@ function RateOrder({ order, token, toast, onDone }: { order: Order; token: strin
 function StarRow({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
   return (
     <div>
-      <p className="mb-1.5 text-sm font-medium text-gray-700">{label}</p>
+      <p className="mb-1.5 text-sm font-medium text-white/75">{label}</p>
       <div className="flex gap-1" role="radiogroup" aria-label={label}>
         {[1, 2, 3, 4, 5].map((n) => (
           <button
@@ -306,7 +306,7 @@ function StarRow({ label, value, onChange }: { label: string; value: number; onC
             onClick={() => onChange(n)}
             className="rounded-md p-1 transition active:scale-90"
           >
-            <Icon name="star" className={`h-7 w-7 ${n <= value ? "fill-current text-orange-500" : "text-gray-300"}`} />
+            <Icon name="star" className={`h-7 w-7 ${n <= value ? "fill-current text-orange-500" : "text-white/25"}`} />
           </button>
         ))}
       </div>

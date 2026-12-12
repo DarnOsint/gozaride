@@ -92,33 +92,33 @@ export function OrdersTab({ token, toast }: { token: string; toast: ToastFn }) {
               <Card key={order.id} className="space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate font-bold text-gray-900">
+                    <p className="truncate font-bold text-white">
                       {order.customer_name} · {order.items.length} item{order.items.length === 1 ? "" : "s"}
                     </p>
-                    <p className="mt-0.5 line-clamp-2 text-sm text-gray-600">
+                    <p className="mt-0.5 line-clamp-2 text-sm text-white/60">
                       {order.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
                     </p>
                   </div>
                   <StatusPill status={order.status} />
                 </div>
 
-                <div className="space-y-1 text-sm text-gray-600">
+                <div className="space-y-1 text-sm text-white/60">
                   <p>Deliver to: {order.delivery_address}</p>
                   {order.notes && <p>Note: {order.notes}</p>}
                   {order.rider_name && <p>Rider: {order.rider_name}</p>}
                 </div>
 
-                <div className="flex items-baseline justify-between gap-3 border-t border-gray-100 pt-3">
-                  <span className="font-bold text-gray-900">{money(order.total_usd)}</span>
-                  <span className="text-xs text-gray-500">{ssp(order.total_ssp)} · cash on delivery</span>
+                <div className="flex items-baseline justify-between gap-3 border-t border-white/5 pt-3">
+                  <span className="font-bold text-white">{money(order.total_usd)}</span>
+                  <span className="text-xs text-white/50">{ssp(order.total_ssp)} · cash on delivery</span>
                 </div>
 
                 {(next.length > 0 || canCancel) &&
                   (confirming === order.id ? (
-                    <div className="flex items-center justify-between gap-2 rounded-xl bg-red-50 px-3 py-2.5">
-                      <span className="text-sm font-medium text-red-800">Cancel this order?</span>
+                    <div className="flex items-center justify-between gap-2 rounded-xl bg-red-500/10 px-3 py-2.5">
+                      <span className="text-sm font-medium text-red-300">Cancel this order?</span>
                       <div className="flex gap-2">
-                        <button type="button" onClick={() => setConfirming(null)} className={BTN.small + " text-gray-700 hover:bg-white"}>
+                        <button type="button" onClick={() => setConfirming(null)} className={BTN.small + " text-white/75 hover:bg-white/10"}>
                           Keep
                         </button>
                         <button
@@ -145,7 +145,7 @@ export function OrdersTab({ token, toast }: { token: string; toast: ToastFn }) {
                         </button>
                       ))}
                       {canCancel && (
-                        <button type="button" onClick={() => setConfirming(order.id)} className={BTN.small + " text-red-700 hover:bg-red-50"}>
+                        <button type="button" onClick={() => setConfirming(order.id)} className={BTN.small + " text-red-400 hover:bg-red-500/10"}>
                           Cancel
                         </button>
                       )}

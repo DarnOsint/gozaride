@@ -167,16 +167,16 @@ export function OrderFoodTab({
 
     return (
       <div className="space-y-5">
-        <button type="button" onClick={() => setCheckout(false)} className="inline-flex items-center gap-1 text-sm font-semibold text-orange-700">
+        <button type="button" onClick={() => setCheckout(false)} className="inline-flex items-center gap-1 text-sm font-semibold text-orange-400">
           <Icon name="chevron" className="h-4 w-4 rotate-180" />
           Back to menu
         </button>
 
         <Card className="space-y-2">
-          <p className="font-bold text-gray-900">{detail.restaurant.restaurant_name}</p>
+          <p className="font-bold text-white">{detail.restaurant.restaurant_name}</p>
           {lines.map((l) => (
             <div key={l.item.id} className="flex justify-between gap-3 text-sm">
-              <span className="min-w-0 truncate text-gray-700">
+              <span className="min-w-0 truncate text-white/75">
                 {l.qty} × {l.item.name}
               </span>
               <span className="shrink-0 font-medium">{money(l.item.price_usd * l.qty)}</span>
@@ -186,7 +186,7 @@ export function OrderFoodTab({
 
         <div className="space-y-3">
           <div>
-            <label htmlFor="address" className="mb-1.5 block text-sm font-medium text-gray-700">
+            <label htmlFor="address" className="mb-1.5 block text-sm font-medium text-white/75">
               Delivery address
             </label>
             <input
@@ -198,7 +198,7 @@ export function OrderFoodTab({
             />
           </div>
           <div>
-            <label htmlFor="notes" className="mb-1.5 block text-sm font-medium text-gray-700">
+            <label htmlFor="notes" className="mb-1.5 block text-sm font-medium text-white/75">
               Notes for the rider (optional)
             </label>
             <input id="notes" value={notes} maxLength={500} onChange={(e) => setNotes(e.target.value)} className={INPUT} />
@@ -207,8 +207,8 @@ export function OrderFoodTab({
 
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-medium text-gray-700">Drop-off location</p>
-            <button type="button" onClick={locate} className={BTN.small + " text-orange-700 hover:bg-orange-50"}>
+            <p className="text-sm font-medium text-white/75">Drop-off location</p>
+            <button type="button" onClick={locate} className={BTN.small + " text-orange-400 hover:bg-orange-500/10"}>
               <Icon name="pin" className="h-4 w-4" />
               Use my location
             </button>
@@ -217,12 +217,12 @@ export function OrderFoodTab({
             type="button"
             onClick={() => setPicking((p) => !p)}
             className={`w-full rounded-xl px-3 py-2 text-left text-sm transition ${
-              picking ? "bg-orange-600 font-semibold text-white" : "bg-white text-gray-600 ring-1 ring-gray-200"
+              picking ? "bg-orange-600 font-semibold text-white" : "bg-neutral-900 text-white/60 ring-1 ring-white/10"
             }`}
           >
             {picking ? "Tap the map where you want delivery" : "Or tap here, then pick a spot on the map"}
           </button>
-          <div className="overflow-hidden rounded-2xl ring-1 ring-gray-200">
+          <div className="overflow-hidden rounded-2xl ring-1 ring-white/10">
             <MapView
               center={drop ?? (restLat !== null && restLng !== null ? { lat: restLat, lng: restLng } : JUBA)}
               zoom={14}
@@ -234,23 +234,23 @@ export function OrderFoodTab({
               className="h-56 w-full"
             />
           </div>
-          <p className="text-xs text-gray-500">{drop ? "Drop-off set." : "No drop-off yet."}</p>
+          <p className="text-xs text-white/50">{drop ? "Drop-off set." : "No drop-off yet."}</p>
         </div>
 
         <Card className="space-y-2 text-sm">
           <div className="flex justify-between">
-            <span className="text-gray-600">Subtotal</span>
+            <span className="text-white/60">Subtotal</span>
             <span className="font-medium">{money(subtotal)}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">Delivery fee</span>
+            <span className="text-white/60">Delivery fee</span>
             <span className="font-medium">{fee === null ? "Set drop-off" : money(fee)}</span>
           </div>
-          <div className="flex justify-between border-t border-gray-100 pt-2 text-base">
+          <div className="flex justify-between border-t border-white/5 pt-2 text-base">
             <span className="font-bold">Total</span>
             <span className="font-bold">{money(total)}</span>
           </div>
-          {rate !== null && <p className="text-right text-xs text-gray-500">≈ {ssp(total * rate)}</p>}
+          {rate !== null && <p className="text-right text-xs text-white/50">≈ {ssp(total * rate)}</p>}
         </Card>
 
         {formError && <ErrorNote message={formError} />}
@@ -258,7 +258,7 @@ export function OrderFoodTab({
         <button type="button" onClick={placeOrder} disabled={busy || rate === null} className={`${BTN.primary} w-full py-3.5`}>
           {rate === null ? "Ordering unavailable right now" : busy ? "Placing order…" : "Place cash-on-delivery order"}
         </button>
-        <p className="text-center text-xs text-gray-500">You pay the rider in cash when your food arrives.</p>
+        <p className="text-center text-xs text-white/50">You pay the rider in cash when your food arrives.</p>
       </div>
     );
   }
@@ -275,15 +275,15 @@ export function OrderFoodTab({
         <button
           type="button"
           onClick={() => setDetail(null)}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-orange-700"
+          className="inline-flex items-center gap-1 text-sm font-semibold text-orange-400"
         >
           <Icon name="chevron" className="h-4 w-4 rotate-180" />
           All restaurants
         </button>
 
         <div>
-          <h2 className="text-xl font-bold text-gray-900">{detail.restaurant.restaurant_name}</h2>
-          <p className="mt-0.5 text-sm text-gray-500">
+          <h2 className="font-display tracking-tight text-xl font-bold text-white">{detail.restaurant.restaurant_name}</h2>
+          <p className="mt-0.5 text-sm text-white/50">
             {detail.restaurant.address ?? "Address not set"}
             {detail.restaurant.rating_count > 0 &&
               ` · ${detail.restaurant.rating_avg.toFixed(1)} ★ (${detail.restaurant.rating_count})`}
@@ -291,7 +291,7 @@ export function OrderFoodTab({
         </div>
 
         {!detail.restaurant.is_open && (
-          <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">This restaurant is closed right now.</p>
+          <p className="rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-300">This restaurant is closed right now.</p>
         )}
 
         {detail.menu_items.length === 0 ? (
@@ -299,20 +299,20 @@ export function OrderFoodTab({
         ) : (
           [...groups.entries()].map(([category, items]) => (
             <section key={category} className="space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500">{category}</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-white/50">{category}</h3>
               {items.map((item) => {
                 const qty = cart[item.id] ?? 0;
                 const canAdd = detail.restaurant.is_open && qty < item.stock_quantity && qty < 100;
                 return (
-                  <div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 ring-1 ring-gray-200">
+                  <div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl bg-neutral-900 p-4 ring-1 ring-white/10">
                     <div className="min-w-0">
-                      <p className="font-semibold text-gray-900">{item.name}</p>
-                      {item.description && <p className="mt-0.5 line-clamp-2 text-xs text-gray-500">{item.description}</p>}
+                      <p className="font-semibold text-white">{item.name}</p>
+                      {item.description && <p className="mt-0.5 line-clamp-2 text-xs text-white/50">{item.description}</p>}
                       <p className="mt-1 text-sm">
                         <span className="font-semibold">{money(item.price_usd)}</span>
-                        <span className="text-gray-500"> · {ssp(item.price_ssp)}</span>
+                        <span className="text-white/50"> · {ssp(item.price_ssp)}</span>
                       </p>
-                      {item.stock_quantity === 0 && <p className="text-xs font-medium text-red-600">Sold out</p>}
+                      {item.stock_quantity === 0 && <p className="text-xs font-medium text-red-400">Sold out</p>}
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <button
@@ -320,7 +320,7 @@ export function OrderFoodTab({
                         onClick={() => setQty(item, qty - 1)}
                         disabled={qty === 0}
                         aria-label={`Remove one ${item.name}`}
-                        className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-300 text-gray-700 disabled:opacity-40"
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/75 disabled:opacity-40"
                       >
                         <Icon name="minus" className="h-4 w-4" />
                       </button>
@@ -347,7 +347,7 @@ export function OrderFoodTab({
             <button
               type="button"
               onClick={() => setCheckout(true)}
-              className="flex w-full items-center justify-between gap-3 rounded-2xl bg-gray-900 px-5 py-3.5 text-white shadow-xl"
+              className="flex w-full items-center justify-between gap-3 rounded-2xl bg-orange-600 px-5 py-3.5 text-white shadow-[0_10px_40px_-10px_rgba(234,88,12,0.8)] transition hover:bg-orange-500"
             >
               <span className="text-sm font-semibold">
                 {count} item{count === 1 ? "" : "s"} · {money(subtotal)}
@@ -375,35 +375,35 @@ export function OrderFoodTab({
       {rate === null && (
         <ErrorNote message="Ordering is paused until an admin sets today's exchange rate." />
       )}
-      <p className="text-sm text-gray-500">Restaurants near you · pay cash on delivery</p>
+      <p className="text-sm text-white/50">Restaurants near you · pay cash on delivery</p>
       {restaurants.map((r) => (
         <button
           key={r.id}
           type="button"
           onClick={() => openRestaurant(r.id)}
           disabled={opening !== null}
-          className="flex w-full items-center gap-3.5 rounded-2xl bg-white p-4 text-left ring-1 ring-gray-200 transition active:scale-[0.99] disabled:opacity-60"
+          className="flex w-full items-center gap-3.5 rounded-2xl bg-neutral-900 p-4 text-left ring-1 ring-white/10 transition active:scale-[0.99] disabled:opacity-60"
         >
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-orange-500/10 text-orange-400">
             <Icon name="store" className="h-7 w-7" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-center justify-between gap-2">
-              <span className="truncate font-bold text-gray-900">{r.restaurant_name}</span>
+              <span className="truncate font-bold text-white">{r.restaurant_name}</span>
               <span
                 className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                  r.is_open ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-500"
+                  r.is_open ? "bg-green-500/10 text-green-400" : "bg-white/[0.07] text-white/50"
                 }`}
               >
                 {r.is_open ? "Open" : "Closed"}
               </span>
             </span>
-            <span className="mt-0.5 block truncate text-sm text-gray-500">{r.address ?? "Address not set"}</span>
-            <span className="mt-1.5 block text-xs text-gray-500">
+            <span className="mt-0.5 block truncate text-sm text-white/50">{r.address ?? "Address not set"}</span>
+            <span className="mt-1.5 block text-xs text-white/50">
               {r.menu_count} items{r.rating_count > 0 ? ` · ${r.rating_avg.toFixed(1)} ★` : ""}
             </span>
           </span>
-          <Icon name="chevron" className="h-5 w-5 shrink-0 text-gray-300" />
+          <Icon name="chevron" className="h-5 w-5 shrink-0 text-white/25" />
         </button>
       ))}
     </div>

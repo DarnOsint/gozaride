@@ -1,11 +1,8 @@
 import Link from "next/link";
-import { Space_Grotesk } from "next/font/google";
 import { LaunchRedirect } from "@/components/LaunchRedirect";
 import { Logo } from "@/components/Logo";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { deliveryFeeUsd } from "@/lib/orderTransitions";
-
-const display = Space_Grotesk({ subsets: ["latin"], weight: ["500", "700"], display: "swap" });
 
 export const metadata = {
   title: "Gozaride - Food delivery across South Sudan",
@@ -110,7 +107,7 @@ function PhoneMockup() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-white/50">Arriving in</p>
-                <p className={`${display.className} text-3xl font-bold text-white`}>12 min</p>
+                <p className="font-display text-3xl font-bold text-white">12 min</p>
               </div>
               <span className="rounded-full bg-lime-400/15 px-3 py-1 text-xs font-semibold text-lime-300">On the way</span>
             </div>
@@ -172,7 +169,7 @@ export default function HomePage() {
               Now delivering across South Sudan
             </span>
 
-            <h1 className={`${display.className} mt-7 text-5xl font-bold leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl`}>
+            <h1 className="font-display mt-7 text-5xl font-bold leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl">
               Local food.
               <span className="block bg-gradient-to-r from-orange-300 via-orange-500 to-amber-400 bg-clip-text text-transparent">
                 Live to your door.
@@ -208,7 +205,7 @@ export default function HomePage() {
               ].map(([value, label]) => (
                 <div key={label} className="px-4 first:pl-0">
                   <dt className="sr-only">{label}</dt>
-                  <dd className={`${display.className} text-2xl font-bold`}>{value}</dd>
+                  <dd className="font-display text-2xl font-bold">{value}</dd>
                   <dd className="mt-1 text-xs uppercase tracking-wider text-white/40">{label}</dd>
                 </div>
               ))}
@@ -238,7 +235,7 @@ export default function HomePage() {
       {/* Bento features */}
       <section className="mx-auto max-w-6xl px-4 py-24 md:py-32">
         <Eyebrow>Why Gozaride</Eyebrow>
-        <h2 className={`${display.className} mt-4 max-w-2xl text-4xl font-bold tracking-tight md:text-5xl`}>
+        <h2 className="font-display mt-4 max-w-2xl text-4xl font-bold tracking-tight md:text-5xl">
           Built for how people actually order here.
         </h2>
 
@@ -247,7 +244,7 @@ export default function HomePage() {
             <div className="absolute -bottom-24 -right-24 h-80 w-80 rounded-full border-[40px] border-white/10 transition duration-700 group-hover:scale-110" aria-hidden />
             <div className="absolute -bottom-10 -right-10 h-48 w-48 rounded-full border-[24px] border-white/10" aria-hidden />
             <Icon name="map" className="h-8 w-8" />
-            <h3 className={`${display.className} mt-6 max-w-md text-3xl font-bold md:text-4xl`}>See your rider on the map, every metre of the way.</h3>
+            <h3 className="font-display mt-6 max-w-md text-3xl font-bold md:text-4xl">See your rider on the map, every metre of the way.</h3>
             <p className="mt-4 max-w-md text-orange-100">
               From the kitchen to your door, your order moves through confirmed, preparing, on the way and delivered,
               and you get a notification at every step.
@@ -297,7 +294,7 @@ export default function HomePage() {
       <section className="border-t border-white/10 bg-gradient-to-b from-white/[0.02] to-transparent">
         <div className="mx-auto max-w-6xl px-4 py-24 md:py-32">
           <Eyebrow>How it works</Eyebrow>
-          <h2 className={`${display.className} mt-4 text-4xl font-bold tracking-tight md:text-5xl`}>Hungry to fed in three steps.</h2>
+          <h2 className="font-display mt-4 text-4xl font-bold tracking-tight md:text-5xl">Hungry to fed in three steps.</h2>
 
           <div className="relative mt-16">
           <div className="absolute left-0 right-0 top-7 hidden h-px bg-gradient-to-r from-orange-500 via-orange-500/40 to-transparent md:block" aria-hidden />
@@ -322,11 +319,11 @@ export default function HomePage() {
         <div className="grid items-center gap-12 md:grid-cols-2">
           <div>
             <Eyebrow>Simple pricing</Eyebrow>
-            <h2 className={`${display.className} mt-4 text-4xl font-bold tracking-tight md:text-5xl`}>No surprises at the door.</h2>
+            <h2 className="font-display mt-4 text-4xl font-bold tracking-tight md:text-5xl">No surprises at the door.</h2>
             <p className="mt-5 max-w-md text-lg leading-relaxed text-white/60">
               The delivery fee is based on distance and shown before you order. You pay exactly that amount, in cash.
             </p>
-            <p className={`${display.className} mt-8 text-2xl font-bold`}>
+            <p className="font-display mt-8 text-2xl font-bold">
               $1.50 <span className="text-white/40">+</span> $0.40<span className="text-base font-medium text-white/50"> / km</span>
             </p>
             <p className="mt-1 text-sm text-white/40">Minimum fee $1.50, rounded to the cent.</p>
@@ -339,7 +336,7 @@ export default function HomePage() {
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
                   <div className="h-full rounded-full bg-gradient-to-r from-orange-400 to-orange-600" style={{ width: `${(fee / FEE_EXAMPLES[FEE_EXAMPLES.length - 1].fee) * 100}%` }} />
                 </div>
-                <span className={`${display.className} w-16 text-right text-xl font-bold`}>${fee.toFixed(2)}</span>
+                <span className="font-display w-16 text-right text-xl font-bold">${fee.toFixed(2)}</span>
               </div>
             ))}
           </div>
@@ -349,7 +346,7 @@ export default function HomePage() {
       {/* Roles */}
       <section className="mx-auto max-w-6xl px-4 pb-24 md:pb-32">
         <Eyebrow>One platform, three ways in</Eyebrow>
-        <h2 className={`${display.className} mt-4 text-4xl font-bold tracking-tight md:text-5xl`}>Built for everyone in the chain.</h2>
+        <h2 className="font-display mt-4 text-4xl font-bold tracking-tight md:text-5xl">Built for everyone in the chain.</h2>
 
         <div className="mt-14 grid gap-4 md:grid-cols-3">
           {ROLES.map((r) => (
@@ -363,7 +360,7 @@ export default function HomePage() {
                 <Icon name={r.icon} className="h-6 w-6" />
               </div>
               <p className="mt-8 text-sm font-medium text-orange-400">{r.who}</p>
-              <h3 className={`${display.className} mt-1 text-2xl font-bold`}>{r.title}</h3>
+              <h3 className="font-display mt-1 text-2xl font-bold">{r.title}</h3>
               <ul className="mt-6 flex-1 space-y-3">
                 {r.points.map((p) => (
                   <li key={p} className="flex items-center gap-3 text-white/60">
@@ -385,7 +382,7 @@ export default function HomePage() {
       <section className="px-4 pb-24">
         <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2.5rem] border border-white/10 bg-gradient-to-br from-orange-600 via-orange-600 to-amber-500 px-8 py-20 text-center md:px-16">
           <div className="absolute inset-0 [background-image:radial-gradient(#ffffff26_1px,transparent_1px)] [background-size:18px_18px] [mask-image:radial-gradient(ellipse,black,transparent_75%)]" aria-hidden />
-          <h2 className={`${display.className} relative mx-auto max-w-3xl text-4xl font-bold tracking-tight md:text-6xl`}>
+          <h2 className="font-display relative mx-auto max-w-3xl text-4xl font-bold tracking-tight md:text-6xl">
             Your next meal is a few taps away.
           </h2>
           <p className="relative mx-auto mt-5 max-w-xl text-lg text-orange-50">Create a free account and place your first order in minutes.</p>

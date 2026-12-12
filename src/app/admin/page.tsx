@@ -140,14 +140,14 @@ function AdminPanel({ token }: { token: string }) {
     );
   }
 
-  const card = "rounded-2xl bg-white p-6 ring-1 ring-gray-200";
+  const card = "rounded-2xl bg-white/[0.04] p-6 ring-1 ring-white/10";
   const th = "p-3 font-medium";
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold">Admin Panel</h1>
+      <h1 className="font-display tracking-tight mb-6 text-2xl font-bold">Admin Panel</h1>
 
-      {message && <p role="status" className="mb-6 rounded-lg bg-orange-50 px-4 py-2 text-sm text-gray-800">{message}</p>}
+      {message && <p role="status" className="mb-6 rounded-lg bg-orange-500/10 px-4 py-2 text-sm text-white/90">{message}</p>}
 
       {analytics && (
         <div className="mb-8 grid gap-4 md:grid-cols-4">
@@ -164,7 +164,7 @@ function AdminPanel({ token }: { token: string }) {
 
       <div className="mb-8 grid gap-6 md:grid-cols-2">
         <section className={card}>
-          <h2 className="mb-4 text-xl font-bold">Exchange rate (SSP per USD)</h2>
+          <h2 className="font-display tracking-tight mb-4 text-xl font-bold">Exchange rate (SSP per USD)</h2>
           <div className="flex flex-wrap items-end gap-3">
             <input
               type="number"
@@ -173,20 +173,20 @@ function AdminPanel({ token }: { token: string }) {
               max="1000000"
               value={newRate}
               onChange={(e) => setNewRate(e.target.value)}
-              className="max-w-xs flex-1 rounded-xl border border-gray-300 px-4 py-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30"
+              className="max-w-xs flex-1 rounded-xl border border-white/15 px-4 py-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30 bg-white/[0.04] text-white placeholder:text-white/35"
               placeholder="e.g. 1500"
             />
             <button onClick={setNewRateValue} disabled={busy === "rate"} className="rounded-xl bg-orange-600 px-6 py-3 font-medium text-white hover:bg-orange-700 disabled:opacity-50">
               Set rate
             </button>
           </div>
-          <p className="mt-3 text-sm text-gray-600">
+          <p className="mt-3 text-sm text-white/60">
             {rate ? `Current: ${ssp(rate.ssp_per_usd)} per USD` : "No rate set yet. Orders and menus are unavailable until one is set."}
           </p>
         </section>
 
         <section className={card}>
-          <h2 className="mb-4 text-xl font-bold">Commission on delivery fees</h2>
+          <h2 className="font-display tracking-tight mb-4 text-xl font-bold">Commission on delivery fees</h2>
           <div className="flex flex-wrap items-end gap-3">
             <input
               type="number"
@@ -195,28 +195,28 @@ function AdminPanel({ token }: { token: string }) {
               max="90"
               value={newCommission}
               onChange={(e) => setNewCommission(e.target.value)}
-              className="max-w-xs flex-1 rounded-xl border border-gray-300 px-4 py-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30"
+              className="max-w-xs flex-1 rounded-xl border border-white/15 px-4 py-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30 bg-white/[0.04] text-white placeholder:text-white/35"
               placeholder="e.g. 20"
             />
             <button onClick={setCommission} disabled={busy === "commission"} className="rounded-xl bg-orange-600 px-6 py-3 font-medium text-white hover:bg-orange-700 disabled:opacity-50">
               Save %
             </button>
           </div>
-          <p className="mt-3 text-sm text-gray-600">
+          <p className="mt-3 text-sm text-white/60">
             {settings ? `Current: ${(settings.commission_rate * 100).toFixed(1)}% of each delivery fee. Stored per order.` : "Loading…"}
           </p>
         </section>
       </div>
 
       <section className="mb-8">
-        <h2 className="mb-4 text-xl font-bold">Payout requests</h2>
-        {payouts.length === 0 && <p className="text-gray-500">No payouts awaiting settlement.</p>}
+        <h2 className="font-display tracking-tight mb-4 text-xl font-bold">Payout requests</h2>
+        {payouts.length === 0 && <p className="text-white/50">No payouts awaiting settlement.</p>}
         <ul className="space-y-2">
           {payouts.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-4 ring-1 ring-gray-200">
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white/[0.04] p-4 ring-1 ring-white/10">
               <div>
-                <p className="font-medium">{p.rider_name} <span className="text-sm text-gray-500">{p.rider_email}</span></p>
-                <p className="text-sm text-gray-600">{money(p.amount_usd)} · {new Date(p.created_at).toLocaleString()}</p>
+                <p className="font-medium">{p.rider_name} <span className="text-sm text-white/50">{p.rider_email}</span></p>
+                <p className="text-sm text-white/60">{money(p.amount_usd)} · {new Date(p.created_at).toLocaleString()}</p>
               </div>
               {rejecting?.id === p.id ? (
                 <div className="flex flex-wrap items-center gap-2">
@@ -225,12 +225,12 @@ function AdminPanel({ token }: { token: string }) {
                     value={rejecting.note}
                     onChange={(e) => setRejecting({ id: p.id, note: e.target.value })}
                     placeholder="Reason (optional)"
-                    className="w-48 rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30"
+                    className="w-48 rounded-xl border border-white/15 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30 bg-white/[0.04] text-white placeholder:text-white/35"
                   />
                   <button onClick={() => settle(p.id, "reject", rejecting.note)} disabled={busy === `payout-${p.id}`} className="rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50">
                     Confirm reject
                   </button>
-                  <button onClick={() => setRejecting(null)} className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                  <button onClick={() => setRejecting(null)} className="rounded-xl border border-white/15 px-4 py-2 text-sm font-medium text-white/75 hover:bg-white/[0.04]">
                     Cancel
                   </button>
                 </div>
@@ -239,7 +239,7 @@ function AdminPanel({ token }: { token: string }) {
                   <button onClick={() => settle(p.id, "settle")} disabled={busy === `payout-${p.id}`} className="rounded-xl bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50">
                     Mark settled
                   </button>
-                  <button onClick={() => setRejecting({ id: p.id, note: "" })} disabled={busy === `payout-${p.id}`} className="rounded-xl bg-red-50 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-50">
+                  <button onClick={() => setRejecting({ id: p.id, note: "" })} disabled={busy === `payout-${p.id}`} className="rounded-xl bg-red-500/10 px-4 py-2 text-sm font-medium text-red-400 hover:bg-red-500/15 disabled:opacity-50">
                     Reject
                   </button>
                 </div>
@@ -250,11 +250,11 @@ function AdminPanel({ token }: { token: string }) {
       </section>
 
       <section className="mb-8">
-        <h2 className="mb-4 text-xl font-bold">Users</h2>
+        <h2 className="font-display tracking-tight mb-4 text-xl font-bold">Users</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b border-gray-200">
+              <tr className="border-b border-white/10">
                 <th className={th}>Name</th>
                 <th className={th}>Email</th>
                 <th className={th}>Role</th>
@@ -265,19 +265,19 @@ function AdminPanel({ token }: { token: string }) {
             </thead>
             <tbody>
               {users.map((u) => (
-                <tr key={u.id} className="border-b border-gray-100">
+                <tr key={u.id} className="border-b border-white/5">
                   <td className="p-3">{u.full_name}</td>
                   <td className="p-3">{u.email ?? "—"}</td>
                   <td className="p-3 capitalize">{u.role}</td>
                   <td className="p-3">
-                    <span className={u.is_active ? "text-green-600" : "text-red-600"}>{u.is_active ? "Active" : "Inactive"}</span>
+                    <span className={u.is_active ? "text-green-400" : "text-red-400"}>{u.is_active ? "Active" : "Inactive"}</span>
                   </td>
                   <td className="p-3">{new Date(u.created_at).toLocaleDateString()}</td>
                   <td className="p-3">
                     {u.role !== "admin" && (
                       <button
                         onClick={() => toggleUser(u.id, !u.is_active)}
-                        className={u.is_active ? "text-red-600 hover:underline" : "text-green-600 hover:underline"}
+                        className={u.is_active ? "text-red-400 hover:underline" : "text-green-400 hover:underline"}
                       >
                         {u.is_active ? "Deactivate" : "Activate"}
                       </button>
@@ -291,11 +291,11 @@ function AdminPanel({ token }: { token: string }) {
       </section>
 
       <section>
-        <h2 className="mb-4 text-xl font-bold">Recent orders</h2>
+        <h2 className="font-display tracking-tight mb-4 text-xl font-bold">Recent orders</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b border-gray-200">
+              <tr className="border-b border-white/10">
                 <th className={th}>ID</th>
                 <th className={th}>Restaurant</th>
                 <th className={th}>Customer</th>
@@ -307,7 +307,7 @@ function AdminPanel({ token }: { token: string }) {
             </thead>
             <tbody>
               {orders.map((o) => (
-                <tr key={o.id} className="border-b border-gray-100">
+                <tr key={o.id} className="border-b border-white/5">
                   <td className="p-3 font-mono text-xs">{o.id.slice(0, 8)}…</td>
                   <td className="p-3">{o.restaurant_name}</td>
                   <td className="p-3">{o.customer_name}</td>
@@ -327,8 +327,8 @@ function AdminPanel({ token }: { token: string }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-white p-5 ring-1 ring-gray-200">
-      <p className="text-sm text-gray-600">{label}</p>
+    <div className="rounded-2xl bg-white/[0.04] p-5 ring-1 ring-white/10">
+      <p className="text-sm text-white/60">{label}</p>
       <p className="mt-1 text-xl font-bold">{value}</p>
     </div>
   );

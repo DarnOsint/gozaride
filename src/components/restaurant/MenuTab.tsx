@@ -88,26 +88,26 @@ export function MenuTab({ token, toast }: { token: string; toast: ToastFn }) {
               <Card className="space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-2 font-semibold text-gray-900">
+                    <p className="flex flex-wrap items-center gap-2 font-semibold text-white">
                       <span className="truncate">{item.name}</span>
-                      <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600">{item.category}</span>
-                      {!item.is_active && <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700">Hidden</span>}
+                      <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-[11px] font-medium text-white/60">{item.category}</span>
+                      {!item.is_active && <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-400">Hidden</span>}
                     </p>
-                    {item.description && <p className="mt-0.5 line-clamp-2 text-sm text-gray-500">{item.description}</p>}
+                    {item.description && <p className="mt-0.5 line-clamp-2 text-sm text-white/50">{item.description}</p>}
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="font-bold text-gray-900">{money(item.price_usd)}</p>
-                    <p className="text-xs text-gray-500">{ssp(item.price_ssp)}</p>
+                    <p className="font-bold text-white">{money(item.price_usd)}</p>
+                    <p className="text-xs text-white/50">{ssp(item.price_ssp)}</p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-3">
-                  <span className={`text-sm ${item.stock_quantity === 0 ? "font-medium text-red-600" : "text-gray-600"}`}>
+                <div className="flex items-center justify-between gap-2 border-t border-white/5 pt-3">
+                  <span className={`text-sm ${item.stock_quantity === 0 ? "font-medium text-red-400" : "text-white/60"}`}>
                     {item.stock_quantity === 0 ? "Sold out" : `${item.stock_quantity} in stock`}
                   </span>
                   {confirmingHide === item.id ? (
                     <div className="flex gap-2">
-                      <button type="button" onClick={() => setConfirmingHide(null)} className={BTN.small + " text-gray-700 hover:bg-gray-100"}>
+                      <button type="button" onClick={() => setConfirmingHide(null)} className={BTN.small + " text-white/75 hover:bg-white/[0.07]"}>
                         Keep
                       </button>
                       <button type="button" onClick={() => hide(item)} className={BTN.small + " bg-red-600 text-white hover:bg-red-700"}>
@@ -116,11 +116,11 @@ export function MenuTab({ token, toast }: { token: string; toast: ToastFn }) {
                     </div>
                   ) : (
                     <div className="flex gap-1">
-                      <button type="button" onClick={() => setEditing(item)} className={BTN.small + " text-orange-700 hover:bg-orange-50"}>
+                      <button type="button" onClick={() => setEditing(item)} className={BTN.small + " text-orange-400 hover:bg-orange-500/10"}>
                         Edit
                       </button>
                       {item.is_active && (
-                        <button type="button" onClick={() => setConfirmingHide(item.id)} className={BTN.small + " text-red-700 hover:bg-red-50"}>
+                        <button type="button" onClick={() => setConfirmingHide(item.id)} className={BTN.small + " text-red-400 hover:bg-red-500/10"}>
                           Hide
                         </button>
                       )}
@@ -217,25 +217,25 @@ function MenuItemSheet({
     <Sheet title={item ? "Edit menu item" : "Add menu item"} onClose={onClose}>
       <form onSubmit={save} className="space-y-4">
         <div>
-          <label htmlFor="item-name" className="mb-1.5 block text-sm font-medium text-gray-700">Name</label>
+          <label htmlFor="item-name" className="mb-1.5 block text-sm font-medium text-white/75">Name</label>
           <input id="item-name" value={form.name} onChange={(e) => set("name", e.target.value)} className={INPUT} />
         </div>
         <div>
-          <label htmlFor="item-desc" className="mb-1.5 block text-sm font-medium text-gray-700">Description</label>
+          <label htmlFor="item-desc" className="mb-1.5 block text-sm font-medium text-white/75">Description</label>
           <textarea id="item-desc" rows={2} value={form.description} onChange={(e) => set("description", e.target.value)} className={INPUT} />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="item-price" className="mb-1.5 block text-sm font-medium text-gray-700">Price (USD)</label>
+            <label htmlFor="item-price" className="mb-1.5 block text-sm font-medium text-white/75">Price (USD)</label>
             <input id="item-price" inputMode="decimal" value={form.price_usd} onChange={(e) => set("price_usd", e.target.value)} className={INPUT} />
           </div>
           <div>
-            <label htmlFor="item-stock" className="mb-1.5 block text-sm font-medium text-gray-700">Stock</label>
+            <label htmlFor="item-stock" className="mb-1.5 block text-sm font-medium text-white/75">Stock</label>
             <input id="item-stock" inputMode="numeric" value={form.stock_quantity} onChange={(e) => set("stock_quantity", e.target.value)} className={INPUT} />
           </div>
         </div>
         <div>
-          <label htmlFor="item-category" className="mb-1.5 block text-sm font-medium text-gray-700">Category</label>
+          <label htmlFor="item-category" className="mb-1.5 block text-sm font-medium text-white/75">Category</label>
           <select id="item-category" value={form.category} onChange={(e) => set("category", e.target.value)} className={INPUT}>
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
@@ -245,11 +245,11 @@ function MenuItemSheet({
           </select>
         </div>
         <div>
-          <label htmlFor="item-image" className="mb-1.5 block text-sm font-medium text-gray-700">Image URL (optional)</label>
+          <label htmlFor="item-image" className="mb-1.5 block text-sm font-medium text-white/75">Image URL (optional)</label>
           <input id="item-image" type="url" value={form.image_url} onChange={(e) => set("image_url", e.target.value)} className={INPUT} />
         </div>
-        <label className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 px-4 py-3">
-          <span className="text-sm font-medium text-gray-800">Visible to customers</span>
+        <label className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] px-4 py-3">
+          <span className="text-sm font-medium text-white/90">Visible to customers</span>
           <input type="checkbox" checked={form.is_active} onChange={(e) => set("is_active", e.target.checked)} className="h-5 w-5 accent-orange-600" />
         </label>
         {formError && <ErrorNote message={formError} />}

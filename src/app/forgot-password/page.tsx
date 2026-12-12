@@ -55,7 +55,7 @@ export default function ForgotPasswordPage() {
         <div className="space-y-4">
           <AuthMessage tone="success">{message}</AuthMessage>
           {devCode && (
-            <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
               Development only - reset code: <strong className="tracking-widest">{devCode}</strong>
             </p>
           )}

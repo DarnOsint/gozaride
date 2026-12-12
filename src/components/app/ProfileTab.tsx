@@ -132,13 +132,13 @@ export function ProfileTab({
   return (
     <div className="space-y-6">
       <Card className="flex items-center gap-4">
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-orange-100 text-lg font-bold text-orange-700">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-orange-500/15 text-lg font-bold text-orange-400">
           {initials(user.full_name)}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-bold text-gray-900">{user.full_name}</p>
-          <p className="truncate text-sm text-gray-500">{user.email ?? user.phone ?? "No contact set"}</p>
-          <span className="mt-1.5 inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-700">
+          <p className="truncate text-base font-bold text-white">{user.full_name}</p>
+          <p className="truncate text-sm text-white/50">{user.email ?? user.phone ?? "No contact set"}</p>
+          <span className="mt-1.5 inline-flex rounded-full bg-white/[0.07] px-2.5 py-0.5 text-xs font-semibold text-white/75">
             {roleLabel}
           </span>
         </div>
@@ -149,7 +149,7 @@ export function ProfileTab({
       <Section title="Wallet">
         <Card className="space-y-4">
           {!walletLoaded ? (
-            <p className="text-sm text-gray-500">Loading…</p>
+            <p className="text-sm text-white/50">Loading…</p>
           ) : wallet ? (
             <>
               <div className="grid grid-cols-2 gap-3">
@@ -158,12 +158,12 @@ export function ProfileTab({
               </div>
               {wallet.usd_balance > 0 && rate !== null && (
                 <form onSubmit={convert} className="space-y-2">
-                  <label htmlFor="convert" className="text-sm font-medium text-gray-700">
+                  <label htmlFor="convert" className="text-sm font-medium text-white/75">
                     Convert USD to SSP
                   </label>
                   <div className="flex gap-2">
                     <div className="relative flex-1">
-                      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-gray-500">$</span>
+                      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-white/50">$</span>
                       <input
                         id="convert"
                         inputMode="decimal"
@@ -177,16 +177,16 @@ export function ProfileTab({
                       {busy === "convert" ? "…" : "Convert"}
                     </button>
                   </div>
-                  {Number(convertUsd) > 0 && <p className="text-xs text-gray-500">≈ {ssp(Number(convertUsd) * rate)}</p>}
+                  {Number(convertUsd) > 0 && <p className="text-xs text-white/50">≈ {ssp(Number(convertUsd) * rate)}</p>}
                 </form>
               )}
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-white/50">
                 Delivery earnings and refunds land here.
                 {user.role === "rider" && " Request a payout from the Earnings tab."}
               </p>
             </>
           ) : (
-            <p className="text-sm text-gray-500">Wallet unavailable right now.</p>
+            <p className="text-sm text-white/50">Wallet unavailable right now.</p>
           )}
         </Card>
       </Section>
@@ -194,7 +194,7 @@ export function ProfileTab({
       <Section title="Rewards & referrals">
         <Card className="space-y-4">
           {!loyaltyLoaded ? (
-            <p className="text-sm text-gray-500">Loading…</p>
+            <p className="text-sm text-white/50">Loading…</p>
           ) : loyalty ? (
             <>
               <div className="grid grid-cols-3 gap-2">
@@ -204,7 +204,7 @@ export function ProfileTab({
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="redeem" className="text-sm font-medium text-gray-700">
+                <label htmlFor="redeem" className="text-sm font-medium text-white/75">
                   Redeem points
                 </label>
                 <div className="flex gap-2">
@@ -225,14 +225,14 @@ export function ProfileTab({
                     Redeem
                   </button>
                 </div>
-                <p className="text-xs text-gray-500">100 points = $1 of wallet credit.</p>
+                <p className="text-xs text-white/50">100 points = $1 of wallet credit.</p>
               </div>
 
               {code && (
-                <div className="space-y-3 rounded-xl bg-gray-50 p-3.5">
-                  <p className="text-sm font-medium text-gray-700">Your referral code</p>
+                <div className="space-y-3 rounded-xl bg-white/[0.04] p-3.5">
+                  <p className="text-sm font-medium text-white/75">Your referral code</p>
                   <div className="flex items-center justify-between gap-2">
-                    <code className="rounded-lg bg-white px-3 py-1.5 font-mono text-base font-bold tracking-widest text-gray-900 ring-1 ring-gray-200">
+                    <code className="rounded-lg bg-neutral-900 px-3 py-1.5 font-mono text-base font-bold tracking-widest text-white ring-1 ring-white/10">
                       {code}
                     </code>
                     <div className="flex gap-2">
@@ -248,7 +248,7 @@ export function ProfileTab({
                       </button>
                     </div>
                   </div>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-white/50">
                     When a friend signs up with your code you both get bonus points, and you earn a cash reward.
                   </p>
                 </div>
@@ -256,15 +256,15 @@ export function ProfileTab({
 
               {loyalty.events.length > 0 && (
                 <div>
-                  <p className="mb-2 text-sm font-medium text-gray-700">Points history</p>
-                  <ul className="divide-y divide-gray-100">
+                  <p className="mb-2 text-sm font-medium text-white/75">Points history</p>
+                  <ul className="divide-y divide-white/5">
                     {loyalty.events.slice(0, 5).map((ev) => (
                       <li key={ev.id} className="flex items-center justify-between py-2.5 text-sm">
-                        <span className="text-gray-700">
+                        <span className="text-white/75">
                           {REASON_LABEL[ev.reason] ?? ev.reason}
-                          <span className="block text-xs text-gray-400">{new Date(ev.created_at).toLocaleDateString()}</span>
+                          <span className="block text-xs text-white/35">{new Date(ev.created_at).toLocaleDateString()}</span>
                         </span>
-                        <span className={`font-bold ${ev.points >= 0 ? "text-green-700" : "text-red-700"}`}>
+                        <span className={`font-bold ${ev.points >= 0 ? "text-green-400" : "text-red-400"}`}>
                           {ev.points >= 0 ? "+" : ""}
                           {ev.points}
                         </span>
@@ -275,7 +275,7 @@ export function ProfileTab({
               )}
             </>
           ) : (
-            <p className="text-sm text-gray-500">Rewards unavailable right now.</p>
+            <p className="text-sm text-white/50">Rewards unavailable right now.</p>
           )}
         </Card>
       </Section>
@@ -283,21 +283,21 @@ export function ProfileTab({
       <Section title="Recent transactions">
         {txs.length === 0 ? (
           <Card>
-            <p className="text-sm text-gray-500">{txLoaded ? "No transactions yet." : "Loading…"}</p>
+            <p className="text-sm text-white/50">{txLoaded ? "No transactions yet." : "Loading…"}</p>
           </Card>
         ) : (
-          <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl bg-white ring-1 ring-gray-200">
+          <ul className="divide-y divide-white/5 overflow-hidden rounded-2xl bg-neutral-900 ring-1 ring-white/10">
             {txs.map((tx) => (
               <li key={tx.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-gray-900">{TX_LABEL[tx.type] ?? tx.type}</p>
-                  <p className="text-xs text-gray-500">
+                  <p className="truncate text-sm font-semibold text-white">{TX_LABEL[tx.type] ?? tx.type}</p>
+                  <p className="text-xs text-white/50">
                     {new Date(tx.created_at).toLocaleDateString()} · {tx.status}
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="text-sm font-bold text-gray-900">{money(tx.amount_usd)}</p>
-                  <p className="text-xs text-gray-500">{ssp(tx.amount_ssp)}</p>
+                  <p className="text-sm font-bold text-white">{money(tx.amount_usd)}</p>
+                  <p className="text-xs text-white/50">{ssp(tx.amount_ssp)}</p>
                 </div>
               </li>
             ))}

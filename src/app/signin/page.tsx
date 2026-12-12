@@ -87,7 +87,7 @@ export default function SignInPage() {
             onChange={(e) => setPassword(e.target.value)}
           />
           <div className="mt-2 flex justify-end">
-            <Link href="/forgot-password" className="text-sm font-medium text-orange-600 hover:text-orange-700 hover:underline">
+            <Link href="/forgot-password" className="text-sm font-medium text-orange-400 hover:text-orange-400 hover:underline">
               Forgot password?
             </Link>
           </div>

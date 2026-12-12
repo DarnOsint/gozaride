@@ -37,17 +37,12 @@ export function SiteHeader() {
   // Auth screens and the tabbed role apps render their own chrome.
   if (AUTH_ROUTES.has(pathname) || APP_ROUTE_PREFIXES.some((p) => pathname.startsWith(p))) return null;
 
-  // The homepage is dark, so the header switches to a dark glass treatment there.
-  const dark = pathname === "/";
-
   return (
     <header
-      className={`sticky top-0 z-40 border-b backdrop-blur ${
-        dark ? "border-white/10 bg-neutral-950/90 text-white" : "border-gray-200 bg-white/90"
-      }`}
+      className="sticky top-0 z-40 border-b border-white/10 bg-neutral-950/90 text-white backdrop-blur-xl"
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-        <Logo light={dark} />
+        <Logo light />
 
         <div className="flex items-center gap-2">
           {ready && user ? (
@@ -55,27 +50,27 @@ export function SiteHeader() {
               <NotificationBell />
               <Link
                 href="/rewards"
-                className={`hidden rounded-lg px-3 py-2 text-sm font-medium hover:text-orange-600 sm:inline-block ${dark ? "text-white/70" : "text-gray-600"}`}
+                className="hidden rounded-full px-3 py-2 text-sm font-medium text-white/70 hover:text-white sm:inline-block"
               >
                 Rewards
               </Link>
               <Link
                 href="/profile"
-                className={`hidden rounded-lg px-3 py-2 text-sm font-medium hover:text-orange-600 sm:inline-block ${dark ? "text-white/70" : "text-gray-600"}`}
+                className="hidden rounded-full px-3 py-2 text-sm font-medium text-white/70 hover:text-white sm:inline-block"
               >
                 Profile
               </Link>
               {dashboard && (
                 <Link
                   href={dashboard.href}
-                  className="hidden rounded-lg border border-orange-600 px-3 py-2 text-sm font-medium text-orange-600 hover:bg-orange-50 sm:inline-block"
+                  className="hidden rounded-full border border-orange-500/50 px-4 py-2 text-sm font-medium text-orange-400 hover:bg-orange-500/10 sm:inline-block"
                 >
                   {dashboard.label}
                 </Link>
               )}
               <button
                 onClick={signOut}
-                className={`rounded-lg px-3 py-2 text-sm font-medium text-white ${dark ? "bg-white/10 hover:bg-white/20" : "bg-gray-900 hover:bg-gray-700"}`}
+                className="rounded-full bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/20"
               >
                 Sign out
               </button>
@@ -85,17 +80,13 @@ export function SiteHeader() {
               <>
                 <Link
                   href="/signin"
-                  className={
-                    dark
-                      ? "rounded-full px-4 py-2 text-sm font-medium text-white/80 hover:text-white"
-                      : "rounded-lg border border-orange-600 px-3 py-2 text-sm font-medium text-orange-600 hover:bg-orange-50"
-                  }
+                  className="rounded-full px-4 py-2 text-sm font-medium text-white/80 hover:text-white"
                 >
                   Sign in
                 </Link>
                 <Link
                   href="/signup"
-                  className={`bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700 ${dark ? "rounded-full" : "rounded-lg"}`}
+                  className="rounded-full bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-500"
                 >
                   Sign up
                 </Link>
@@ -104,7 +95,7 @@ export function SiteHeader() {
           )}
           {ready && user && (
             <button
-              className={`rounded-lg p-2 sm:hidden ${dark ? "text-white hover:bg-white/10" : "text-gray-700 hover:bg-gray-100"}`}
+              className="rounded-lg p-2 text-white hover:bg-white/10 sm:hidden"
               aria-label="Toggle menu"
               aria-expanded={open}
               onClick={() => setOpen((v) => !v)}
@@ -118,29 +109,29 @@ export function SiteHeader() {
       </div>
 
       {open && user && (
-        <nav className="border-t border-gray-200 bg-white px-4 py-3 sm:hidden" aria-label="Mobile menu">
+        <nav className="border-t border-white/10 bg-neutral-950 px-4 py-3 sm:hidden" aria-label="Mobile menu">
           <ul className="space-y-1">
             {dashboard && (
               <li>
-                <Link href={dashboard.href} className="block rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                <Link href={dashboard.href} className="block rounded-lg px-3 py-2 text-sm font-medium text-white/75 hover:bg-white/[0.04]">
                   {dashboard.label}
                 </Link>
               </li>
             )}
             <li>
-              <Link href="/rewards" className="block rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+              <Link href="/rewards" className="block rounded-lg px-3 py-2 text-sm font-medium text-white/75 hover:bg-white/[0.04]">
                 Rewards
               </Link>
             </li>
             <li>
-              <Link href="/profile" className="block rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+              <Link href="/profile" className="block rounded-lg px-3 py-2 text-sm font-medium text-white/75 hover:bg-white/[0.04]">
                 Profile
               </Link>
             </li>
             <li>
               <button
                 onClick={signOut}
-                className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50"
+                className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-red-400 hover:bg-red-500/10"
               >
                 Sign out
               </button>

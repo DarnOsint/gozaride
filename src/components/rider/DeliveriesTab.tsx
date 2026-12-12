@@ -149,7 +149,7 @@ export function DeliveriesTab({ token, toast }: { token: string; toast: ToastFn 
       disabled={busy === "online" || (online && active !== null)}
       onClick={() => toggleOnline(!online)}
       className={`relative h-8 w-14 shrink-0 rounded-full transition disabled:opacity-50 ${
-        online ? "bg-green-500" : "bg-gray-300"
+        online ? "bg-green-500" : "bg-white/20"
       }`}
     >
       <span
@@ -164,11 +164,11 @@ export function DeliveriesTab({ token, toast }: { token: string; toast: ToastFn 
     <div className="space-y-5">
       <Card className="flex items-center justify-between gap-4">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 font-bold text-gray-900">
-            <span className={`h-2.5 w-2.5 rounded-full ${online ? "bg-green-500" : "bg-gray-400"}`} aria-hidden />
+          <p className="flex items-center gap-2 font-bold text-white">
+            <span className={`h-2.5 w-2.5 rounded-full ${online ? "bg-green-500" : "bg-white/30"}`} aria-hidden />
             {online ? "You are online" : "You are offline"}
           </p>
-          <p className="mt-0.5 text-sm text-gray-500">
+          <p className="mt-0.5 text-sm text-white/50">
             {online
               ? active
                 ? "Finish your current delivery to go offline."
@@ -180,31 +180,31 @@ export function DeliveriesTab({ token, toast }: { token: string; toast: ToastFn 
       </Card>
 
       {active && (
-        <Card className="space-y-4 border-orange-200 bg-orange-50/60 ring-orange-200">
+        <Card className="space-y-4 border-orange-500/30 bg-orange-50/60 ring-orange-500/30">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-orange-700">Active delivery</p>
-            <p className="mt-1 font-bold text-gray-900">Pick up at {active.restaurant_name}</p>
-            <p className="mt-0.5 text-sm text-gray-700">
+            <p className="text-xs font-bold uppercase tracking-wider text-orange-400">Active delivery</p>
+            <p className="mt-1 font-bold text-white">Pick up at {active.restaurant_name}</p>
+            <p className="mt-0.5 text-sm text-white/75">
               Deliver to {active.customer_name ?? "customer"} · {active.delivery_address}
             </p>
-            <p className="mt-1.5 line-clamp-2 text-sm text-gray-600">{active.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
+            <p className="mt-1.5 line-clamp-2 text-sm text-white/60">{active.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-xl bg-white p-3 ring-1 ring-orange-200">
-              <p className="text-[11px] font-semibold uppercase text-gray-500">Collect in cash</p>
-              <p className="mt-0.5 font-bold text-gray-900">{money(active.total_usd)}</p>
-              <p className="text-xs text-gray-500">{ssp(active.total_ssp)}</p>
+            <div className="rounded-xl bg-neutral-900 p-3 ring-1 ring-orange-500/30">
+              <p className="text-[11px] font-semibold uppercase text-white/50">Collect in cash</p>
+              <p className="mt-0.5 font-bold text-white">{money(active.total_usd)}</p>
+              <p className="text-xs text-white/50">{ssp(active.total_ssp)}</p>
             </div>
-            <div className="rounded-xl bg-white p-3 ring-1 ring-orange-200">
-              <p className="text-[11px] font-semibold uppercase text-gray-500">Your earnings</p>
-              <p className="mt-0.5 font-bold text-green-700">{money(active.rider_earnings_usd)}</p>
-              <p className="text-xs text-gray-500">{ssp(active.rider_earnings_ssp)}</p>
+            <div className="rounded-xl bg-neutral-900 p-3 ring-1 ring-orange-500/30">
+              <p className="text-[11px] font-semibold uppercase text-white/50">Your earnings</p>
+              <p className="mt-0.5 font-bold text-green-400">{money(active.rider_earnings_usd)}</p>
+              <p className="text-xs text-white/50">{ssp(active.rider_earnings_ssp)}</p>
             </div>
           </div>
 
           {active.pickup_lat !== null && active.pickup_lng !== null && active.delivery_lat !== null && active.delivery_lng !== null && (
-            <div className="overflow-hidden rounded-2xl ring-1 ring-orange-200">
+            <div className="overflow-hidden rounded-2xl ring-1 ring-orange-500/30">
               <MapView
                 center={position ?? { lat: active.delivery_lat, lng: active.delivery_lng }}
                 zoom={14}
@@ -220,9 +220,9 @@ export function DeliveriesTab({ token, toast }: { token: string; toast: ToastFn 
           )}
 
           {confirmingId === active.id ? (
-            <div className="space-y-2 rounded-xl bg-white p-3 ring-1 ring-orange-200">
-              <p className="text-sm font-semibold text-gray-900">Confirm you collected {money(active.total_usd)} in cash?</p>
-              <p className="text-xs text-gray-500">Your earnings are credited to your wallet once confirmed.</p>
+            <div className="space-y-2 rounded-xl bg-neutral-900 p-3 ring-1 ring-orange-500/30">
+              <p className="text-sm font-semibold text-white">Confirm you collected {money(active.total_usd)} in cash?</p>
+              <p className="text-xs text-white/50">Your earnings are credited to your wallet once confirmed.</p>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setConfirmingId(null)} className={`${BTN.secondary} flex-1`}>
                   Not yet
@@ -249,8 +249,8 @@ export function DeliveriesTab({ token, toast }: { token: string; toast: ToastFn 
       {online && !active && (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-gray-900">Ready for pickup</h2>
-            <span className="text-xs text-gray-500">Refreshes every 15s</span>
+            <h2 className="font-display tracking-tight text-base font-bold text-white">Ready for pickup</h2>
+            <span className="text-xs text-white/50">Refreshes every 15s</span>
           </div>
           {ready === null ? (
             <Spinner label="Looking for orders" />
@@ -260,14 +260,14 @@ export function DeliveriesTab({ token, toast }: { token: string; toast: ToastFn 
             ready.map((o) => (
               <Card key={o.id} className="space-y-3">
                 <div>
-                  <p className="font-bold text-gray-900">{o.restaurant_name}</p>
-                  <p className="mt-0.5 text-sm text-gray-600">→ {o.delivery_address}</p>
-                  <p className="mt-1 line-clamp-2 text-xs text-gray-500">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
+                  <p className="font-bold text-white">{o.restaurant_name}</p>
+                  <p className="mt-0.5 text-sm text-white/60">→ {o.delivery_address}</p>
+                  <p className="mt-1 line-clamp-2 text-xs text-white/50">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm font-semibold text-green-700">
+                  <p className="text-sm font-semibold text-green-400">
                     You earn {money(o.rider_earnings_usd)}
-                    <span className="block text-xs font-normal text-gray-500">{ssp(o.rider_earnings_ssp)}</span>
+                    <span className="block text-xs font-normal text-white/50">{ssp(o.rider_earnings_ssp)}</span>
                   </p>
                   <button
                     type="button"

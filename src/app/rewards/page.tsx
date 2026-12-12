@@ -74,39 +74,39 @@ function RewardsDashboard({ token }: { token: string }) {
   }
 
   if (!data) {
-    return <p className="mx-auto max-w-3xl px-4 py-10 text-gray-500">Loading rewards…</p>;
+    return <p className="mx-auto max-w-3xl px-4 py-10 text-white/50">Loading rewards…</p>;
   }
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="text-2xl font-bold">Rewards</h1>
-      <p className="mt-1 text-sm text-gray-600">
+      <h1 className="font-display tracking-tight text-2xl font-bold">Rewards</h1>
+      <p className="mt-1 text-sm text-white/60">
         Earn 10 points for every $1 you spend. 100 points = $1 of wallet credit.
       </p>
 
       {message && (
-        <p role="status" className="mt-4 rounded-lg bg-orange-50 px-3 py-2 text-sm text-gray-800">
+        <p role="status" className="mt-4 rounded-lg bg-orange-500/10 px-3 py-2 text-sm text-white/90">
           {message}
         </p>
       )}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl bg-white p-4 ring-1 ring-gray-200">
-          <p className="text-sm text-gray-500">Points balance</p>
-          <p className="text-2xl font-bold text-orange-600">{data.points.toLocaleString("en-US")}</p>
+        <div className="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
+          <p className="text-sm text-white/50">Points balance</p>
+          <p className="text-2xl font-bold text-orange-400">{data.points.toLocaleString("en-US")}</p>
         </div>
-        <div className="rounded-2xl bg-white p-4 ring-1 ring-gray-200">
-          <p className="text-sm text-gray-500">Worth</p>
+        <div className="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
+          <p className="text-sm text-white/50">Worth</p>
           <p className="text-2xl font-bold">{money(data.value_usd)}</p>
         </div>
-        <div className="rounded-2xl bg-white p-4 ring-1 ring-gray-200">
-          <p className="text-sm text-gray-500">Friends referred</p>
+        <div className="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
+          <p className="text-sm text-white/50">Friends referred</p>
           <p className="text-2xl font-bold">{data.referrals}</p>
         </div>
       </div>
 
-      <div className="mt-6 rounded-2xl bg-white p-6 ring-1 ring-gray-200">
-        <h2 className="text-lg font-bold">Redeem points</h2>
+      <div className="mt-6 rounded-2xl bg-white/[0.04] p-6 ring-1 ring-white/10">
+        <h2 className="font-display tracking-tight text-lg font-bold">Redeem points</h2>
         <div className="mt-3 flex flex-wrap gap-3">
           <input
             type="number"
@@ -115,7 +115,7 @@ function RewardsDashboard({ token }: { token: string }) {
             value={points}
             onChange={(e) => setPoints(e.target.value)}
             placeholder="Points (min 100)"
-            className="w-44 rounded-xl border border-gray-300 px-4 py-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30"
+            className="w-44 rounded-xl border border-white/15 px-4 py-3 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30 bg-white/[0.04] text-white placeholder:text-white/35"
           />
           <button
             onClick={redeem}
@@ -126,30 +126,30 @@ function RewardsDashboard({ token }: { token: string }) {
           </button>
         </div>
         {data.points < 100 && (
-          <p className="mt-2 text-sm text-gray-500">You need at least 100 points to redeem.</p>
+          <p className="mt-2 text-sm text-white/50">You need at least 100 points to redeem.</p>
         )}
       </div>
 
-      <div className="mt-6 rounded-2xl bg-white p-6 ring-1 ring-gray-200">
-        <h2 className="text-lg font-bold">Refer a friend</h2>
-        <p className="mt-1 text-sm text-gray-600">
+      <div className="mt-6 rounded-2xl bg-white/[0.04] p-6 ring-1 ring-white/10">
+        <h2 className="font-display tracking-tight text-lg font-bold">Refer a friend</h2>
+        <p className="mt-1 text-sm text-white/60">
           Share your code. When they sign up you both get {REFERRAL_BONUS} bonus points and you earn a cash reward.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <code className="rounded-lg bg-gray-100 px-4 py-2 font-mono text-lg tracking-widest">
+          <code className="rounded-lg bg-white/[0.07] px-4 py-2 font-mono text-lg tracking-widest">
             {data.referral_code ?? "—"}
           </code>
           {data.referral_code && (
             <>
               <button
                 onClick={() => copy(data.referral_code!, "Referral code")}
-                className="rounded-xl border border-orange-600 px-4 py-2 text-sm font-medium text-orange-600 hover:bg-orange-50"
+                className="rounded-xl border border-orange-600 px-4 py-2 text-sm font-medium text-orange-400 hover:bg-orange-500/10"
               >
                 Copy code
               </button>
               <button
                 onClick={() => copy(shareUrl, "Referral link")}
-                className="rounded-xl bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
+                className="rounded-xl bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15"
               >
                 Copy invite link
               </button>
@@ -159,16 +159,16 @@ function RewardsDashboard({ token }: { token: string }) {
       </div>
 
       <section className="mt-6">
-        <h2 className="text-lg font-bold">Points history</h2>
+        <h2 className="font-display tracking-tight text-lg font-bold">Points history</h2>
         <ul className="mt-3 space-y-2">
-          {data.events.length === 0 && <li className="text-gray-500">No points activity yet.</li>}
+          {data.events.length === 0 && <li className="text-white/50">No points activity yet.</li>}
           {data.events.map((e) => (
-            <li key={e.id} className="flex items-center justify-between rounded-xl bg-white p-4 ring-1 ring-gray-200">
+            <li key={e.id} className="flex items-center justify-between rounded-xl bg-white/[0.04] p-4 ring-1 ring-white/10">
               <div>
                 <p className="font-medium">{REASON_LABEL[e.reason] ?? e.reason}</p>
-                <p className="text-xs text-gray-400">{new Date(e.created_at).toLocaleString()}</p>
+                <p className="text-xs text-white/35">{new Date(e.created_at).toLocaleString()}</p>
               </div>
-              <span className={e.points >= 0 ? "font-semibold text-green-600" : "font-semibold text-red-600"}>
+              <span className={e.points >= 0 ? "font-semibold text-green-400" : "font-semibold text-red-400"}>
                 {e.points >= 0 ? "+" : ""}
                 {e.points}
               </span>

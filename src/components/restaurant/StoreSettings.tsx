@@ -90,17 +90,17 @@ export function StoreSettings({ token, toast }: { token: string; toast: ToastFn 
         ) : (
           <form onSubmit={save} className="space-y-4">
             <div>
-              <label htmlFor="store-name" className="mb-1.5 block text-sm font-medium text-gray-700">Restaurant name</label>
+              <label htmlFor="store-name" className="mb-1.5 block text-sm font-medium text-white/75">Restaurant name</label>
               <input id="store-name" value={name} onChange={(e) => setName(e.target.value)} className={INPUT} />
             </div>
             <div>
-              <label htmlFor="store-address" className="mb-1.5 block text-sm font-medium text-gray-700">Address</label>
+              <label htmlFor="store-address" className="mb-1.5 block text-sm font-medium text-white/75">Address</label>
               <input id="store-address" value={address} onChange={(e) => setAddress(e.target.value)} className={INPUT} />
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-medium text-gray-700">Location</p>
-                <button type="button" onClick={locate} className={BTN.small + " text-orange-700 hover:bg-orange-50"}>
+                <p className="text-sm font-medium text-white/75">Location</p>
+                <button type="button" onClick={locate} className={BTN.small + " text-orange-400 hover:bg-orange-500/10"}>
                   Use my location
                 </button>
               </div>
@@ -109,17 +109,17 @@ export function StoreSettings({ token, toast }: { token: string; toast: ToastFn 
                 <input aria-label="Longitude" inputMode="decimal" value={lng} onChange={(e) => setLng(e.target.value)} placeholder="Longitude" className={INPUT} />
               </div>
             </div>
-            <label className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 px-4 py-3">
+            <label className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] px-4 py-3">
               <span>
-                <span className="block text-sm font-semibold text-gray-900">Accepting orders</span>
-                <span className="block text-xs text-gray-500">Customers can only order while you are open.</span>
+                <span className="block text-sm font-semibold text-white">Accepting orders</span>
+                <span className="block text-xs text-white/50">Customers can only order while you are open.</span>
               </span>
               <button
                 type="button"
                 role="switch"
                 aria-checked={isOpen}
                 onClick={() => setIsOpen((v) => !v)}
-                className={`relative h-7 w-12 shrink-0 rounded-full transition ${isOpen ? "bg-green-500" : "bg-gray-300"}`}
+                className={`relative h-7 w-12 shrink-0 rounded-full transition ${isOpen ? "bg-green-500" : "bg-white/20"}`}
               >
                 <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${isOpen ? "left-[22px]" : "left-0.5"}`} />
               </button>

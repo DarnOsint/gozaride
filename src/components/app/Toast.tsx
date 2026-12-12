@@ -33,8 +33,8 @@ function ToastView({ text, tone }: { text: string; tone: ToastTone }) {
       className="pointer-events-none fixed inset-x-0 bottom-28 z-50 mx-auto flex max-w-lg justify-center px-4"
     >
       <div
-        className={`flex max-w-full items-center gap-2.5 rounded-2xl px-4 py-3 text-sm font-medium text-white shadow-xl ${
-          tone === "error" ? "bg-red-600" : "bg-gray-900"
+        className={`flex max-w-full items-center gap-2.5 rounded-2xl px-4 py-3 text-sm font-medium text-white shadow-2xl shadow-black/50 backdrop-blur-xl ${
+          tone === "error" ? "bg-red-600" : "bg-neutral-800/95 ring-1 ring-white/10"
         }`}
       >
         <Icon name={tone === "error" ? "alert" : "check"} className="h-4 w-4 shrink-0" />

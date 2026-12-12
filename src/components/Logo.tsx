@@ -23,8 +23,8 @@ export function Logo({ href = "/", light = false }: { href?: string; light?: boo
   return (
     <Link href={href} className="flex items-center gap-2.5" aria-label="Gozaride home">
       <LogoMark />
-      <span className={`text-xl font-extrabold tracking-tight ${light ? "text-white" : "text-gray-900"}`}>
-        Goza<span className="text-orange-600">ride</span>
+      <span className={`text-xl font-extrabold tracking-tight ${light ? "text-white" : "text-white"}`}>
+        Goza<span className="text-orange-400">ride</span>
       </span>
     </Link>
   );

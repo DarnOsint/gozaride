@@ -91,7 +91,7 @@ export default function SignUpPage() {
     >
       <form onSubmit={onSubmit} className="space-y-6">
         <fieldset>
-          <legend className="mb-2 text-sm font-medium text-gray-700">I want to</legend>
+          <legend className="mb-2 text-sm font-medium text-white/75">I want to</legend>
           <div role="radiogroup" className="grid grid-cols-3 gap-2">
             {ROLES.map((r) => {
               const selected = role === r.value;
@@ -104,19 +104,19 @@ export default function SignUpPage() {
                   onClick={() => setRole(r.value)}
                   className={`flex flex-col items-center gap-2 rounded-2xl border px-2 py-3.5 text-center transition ${
                     selected
-                      ? "border-orange-500 bg-orange-50 ring-4 ring-orange-500/10"
-                      : "border-gray-200 hover:border-orange-300"
+                      ? "border-orange-500 bg-orange-500/10 ring-4 ring-orange-500/10"
+                      : "border-white/10 hover:border-orange-500/40"
                   }`}
                 >
                   <span
                     className={`flex h-10 w-10 items-center justify-center rounded-full ${
-                      selected ? "bg-orange-600 text-white" : "bg-gray-100 text-gray-500"
+                      selected ? "bg-orange-600 text-white" : "bg-white/[0.07] text-white/50"
                     }`}
                   >
                     <Icon name={r.icon} className="h-5 w-5" />
                   </span>
-                  <span className="text-sm font-semibold text-gray-900">{r.label}</span>
-                  <span className="text-[11px] leading-tight text-gray-500">{r.help}</span>
+                  <span className="text-sm font-semibold text-white">{r.label}</span>
+                  <span className="text-[11px] leading-tight text-white/50">{r.help}</span>
                 </button>
               );
             })}

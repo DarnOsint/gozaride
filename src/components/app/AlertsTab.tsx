@@ -55,9 +55,9 @@ export function AlertsTab({ token, onRead }: { token: string; onRead: () => void
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-gray-600">{unread > 0 ? `${unread} unread` : "You're all caught up"}</p>
+        <p className="text-sm text-white/60">{unread > 0 ? `${unread} unread` : "You're all caught up"}</p>
         {unread > 0 && (
-          <button type="button" onClick={markAllRead} disabled={busy} className={BTN.small + " text-orange-700 hover:bg-orange-50"}>
+          <button type="button" onClick={markAllRead} disabled={busy} className={BTN.small + " text-orange-400 hover:bg-orange-500/10"}>
             Mark all read
           </button>
         )}
@@ -73,7 +73,7 @@ export function AlertsTab({ token, onRead }: { token: string; onRead: () => void
             <li
               key={n.id}
               className={`flex gap-3 rounded-2xl p-4 ring-1 ${
-                n.read_at ? "bg-white ring-gray-200" : "bg-orange-50 ring-orange-200"
+                n.read_at ? "bg-neutral-900 ring-white/10" : "bg-orange-500/10 ring-orange-500/30"
               }`}
             >
               <span
@@ -81,9 +81,9 @@ export function AlertsTab({ token, onRead }: { token: string; onRead: () => void
                 aria-hidden
               />
               <div className="min-w-0 flex-1">
-                <p className="break-words font-semibold text-gray-900">{n.title}</p>
-                {n.body && <p className="mt-0.5 break-words text-sm text-gray-600">{n.body}</p>}
-                <p className="mt-1.5 text-xs text-gray-400">
+                <p className="break-words font-semibold text-white">{n.title}</p>
+                {n.body && <p className="mt-0.5 break-words text-sm text-white/60">{n.body}</p>}
+                <p className="mt-1.5 text-xs text-white/35">
                   {new Date(n.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
                 </p>
               </div>
