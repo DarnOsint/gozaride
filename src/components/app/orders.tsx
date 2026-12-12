@@ -21,6 +21,7 @@ export type Order = {
   total_ssp: number;
   total_usd: number;
   exchange_rate_ssp_per_usd: number;
+  commission_rate: number;
   tip_usd: number;
   delivery_address: string;
   delivery_lat: number | null;

@@ -21,7 +21,7 @@ const AUTH_ROUTES = new Set([
   "/reset-password",
 ]);
 
-const APP_ROUTE_PREFIXES = ["/customer", "/rider", "/restaurant"];
+const APP_ROUTE_PREFIXES = ["/customer", "/rider", "/restaurant", "/admin"];
 
 export function SiteHeader() {
   const { user, ready, signOut } = useAuth();
@@ -34,7 +34,7 @@ export function SiteHeader() {
     setOpen(false);
   }, [pathname]);
 
-  // Auth screens and the tabbed role apps render their own chrome.
+  // Auth screens, the tabbed role apps and the admin console render their own chrome.
   if (AUTH_ROUTES.has(pathname) || APP_ROUTE_PREFIXES.some((p) => pathname.startsWith(p))) return null;
 
   return (

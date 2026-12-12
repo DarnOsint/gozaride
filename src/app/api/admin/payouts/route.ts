@@ -18,10 +18,12 @@ export async function GET(req: Request) {
     const payouts = await query(
       `SELECT t.id, t.user_id, t.amount_usd::float8 AS amount_usd, t.status,
               t.description, t.created_at,
-              u.full_name AS rider_name, u.email AS rider_email
+              u.full_name AS rider_name, u.email AS rider_email, u.phone AS rider_phone,
+              COALESCE(w.usd_balance, 0)::float8 AS wallet_usd
          FROM transactions t
          JOIN users u ON u.id = t.user_id
-        WHERE t.type = 'payout' AND t.status = $1
+         LEFT JOIN wallets w ON w.user_id = t.user_id
+        WHERE t.type = 'payout' AND ($1 = 'all' OR t.status = $1)
         ORDER BY t.created_at DESC
         LIMIT $2`,
       [status, limit],

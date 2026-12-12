@@ -37,6 +37,40 @@ export async function GET(req: Request) {
       ),
     ]);
 
+    // Today, the last 14 days, and things that need someone to act.
+    const [today, daily, attention, riders, newUsers] = await Promise.all([
+      queryOne<{ orders: number; delivered: number; cancelled: number; gmv_usd: number; commission_usd: number }>(
+        `SELECT COUNT(*)::int AS orders,
+                COUNT(*) FILTER (WHERE status = 'delivered')::int AS delivered,
+                COUNT(*) FILTER (WHERE status = 'cancelled')::int AS cancelled,
+                COALESCE(SUM(total_usd) FILTER (WHERE status = 'delivered'), 0)::float8 AS gmv_usd,
+                COALESCE(SUM(delivery_fee_ssp / NULLIF(exchange_rate_ssp_per_usd, 0) * commission_rate)
+                         FILTER (WHERE status = 'delivered'), 0)::float8 AS commission_usd
+           FROM orders WHERE created_at >= date_trunc('day', now())`,
+      ),
+      query<{ day: string; orders: number; delivered: number; gmv_usd: number }>(
+        `SELECT to_char(d.day, 'YYYY-MM-DD') AS day,
+                COUNT(o.id)::int AS orders,
+                COUNT(o.id) FILTER (WHERE o.status = 'delivered')::int AS delivered,
+                COALESCE(SUM(o.total_usd) FILTER (WHERE o.status = 'delivered'), 0)::float8 AS gmv_usd
+           FROM generate_series(date_trunc('day', now()) - interval '13 days', date_trunc('day', now()), interval '1 day') AS d(day)
+           LEFT JOIN orders o ON o.created_at >= d.day AND o.created_at < d.day + interval '1 day'
+          GROUP BY d.day ORDER BY d.day`,
+      ),
+      queryOne<{ stale_pending: number; unclaimed_ready: number; long_delivery: number; restaurants_no_location: number }>(
+        `SELECT
+           (SELECT COUNT(*) FROM orders WHERE status = 'pending' AND created_at < now() - interval '15 minutes')::int AS stale_pending,
+           (SELECT COUNT(*) FROM orders WHERE status = 'ready_for_pickup' AND COALESCE(ready_at, created_at) < now() - interval '15 minutes')::int AS unclaimed_ready,
+           (SELECT COUNT(*) FROM orders WHERE status = 'out_for_delivery' AND picked_up_at < now() - interval '60 minutes')::int AS long_delivery,
+           (SELECT COUNT(*) FROM restaurant_profiles rp JOIN users u ON u.id = rp.user_id
+             WHERE u.is_active AND (rp.latitude IS NULL OR rp.longitude IS NULL))::int AS restaurants_no_location`,
+      ),
+      queryOne<{ online: number }>(
+        `SELECT COUNT(*)::int AS online FROM rider_profiles rp JOIN users u ON u.id = rp.user_id WHERE rp.is_online AND u.is_active`,
+      ),
+      queryOne<{ week: number }>(`SELECT COUNT(*)::int AS week FROM users WHERE created_at >= now() - interval '7 days'`),
+    ]);
+
     const toMap = (rows: Array<{ [k: string]: string }>, key: string) =>
       Object.fromEntries(rows.map((r) => [r[key], Number(r.count)]));
 
@@ -54,6 +88,17 @@ export async function GET(req: Request) {
         commission_usd: Math.round((orderMoney?.commission_usd ?? 0) * 100) / 100,
         active: Number(pendingOrders?.open ?? 0),
       },
+      today: {
+        orders: today?.orders ?? 0,
+        delivered: today?.delivered ?? 0,
+        cancelled: today?.cancelled ?? 0,
+        gmv_usd: Math.round((today?.gmv_usd ?? 0) * 100) / 100,
+        commission_usd: Math.round((today?.commission_usd ?? 0) * 100) / 100,
+      },
+      daily,
+      attention: attention ?? { stale_pending: 0, unclaimed_ready: 0, long_delivery: 0, restaurants_no_location: 0 },
+      riders_online: riders?.online ?? 0,
+      new_users_week: newUsers?.week ?? 0,
       payouts: {
         pending: Number(payouts?.pending ?? 0),
         pending_usd: payouts?.pending_usd ?? 0,
